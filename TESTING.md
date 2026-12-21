@@ -305,6 +305,10 @@ Record changes to *how* we test here, with the reason.
 - **2026-12-21 — Phone-sized e2e is a first-class project**, not an afterthought: it found the 15 px inputs.
 - **2026-12-21 — Tests can't read real credentials** (`SKIP_DOTENV`) after one test run was found to have
   loaded the developer's `.env`.
+- **2026-12-21 — Wait for lazy-loaded pages before measuring them.** Pages are code-split, so a query like
+  `locator('input').evaluateAll(...)` right after `goto` can run before the form exists and see zero fields: the
+  test then fails randomly, or worse, passes having checked nothing. Wait for a known element first. (Caught when
+  the merged build failed once, then passed three times.)
 - **2026-12-21 — Lessons for writing tests here:** `vi.resetModules()` duplicates React (don't re-import
   components after it); a mock class field named like an import breaks hoisting (`request`); Playwright's
   "stable" check can wait forever on elements mid-animation; the quest board's location filter applies on

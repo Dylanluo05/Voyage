@@ -68,6 +68,7 @@ test.describe('keyboard and accessibility basics', () => {
   test('every form field on the login and register pages has a label', async ({ page }) => {
     for (const path of ['/login', '/register']) {
       await page.goto(path);
+      await page.getByRole('button', { name: /log in|create|sign up|register|start/i }).first().waitFor(); // form has rendered
       const unlabeled = await page.locator('input:not([type="hidden"])').evaluateAll((els) =>
         els.filter((e) => !(e as HTMLInputElement).labels?.length && !e.getAttribute('aria-label')).length);
       expect(unlabeled).toBe(0);

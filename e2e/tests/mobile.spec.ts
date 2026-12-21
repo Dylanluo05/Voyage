@@ -118,6 +118,8 @@ test.describe('touch-friendly forms', () => {
   test('text fields are at least 16px so iOS does not zoom the page when one is focused', async ({ page }) => {
     for (const path of ['/login', '/register']) {
       await page.goto(path);
+      // Pages are lazy-loaded: wait for the form to exist, or this measures nothing and passes/fails by luck.
+      await page.getByLabel('Email').waitFor();
       const sizes = await page.locator('input:not([type="checkbox"]):not([type="hidden"])').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)));
       expect(sizes.length).toBeGreaterThan(0);
       for (const size of sizes) expect(size).toBeGreaterThanOrEqual(16);
@@ -129,6 +131,7 @@ test.describe('touch-friendly forms', () => {
     await signInAs(page, user);
     await page.goto('/trips');
     await page.getByRole('button', { name: /new trip/i }).first().click();
+    await page.getByLabel('Title').waitFor();
     const sizes = await page.locator('form input, form textarea').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)));
     expect(sizes.length).toBeGreaterThan(3);
     for (const size of sizes) expect(size).toBeGreaterThanOrEqual(16);
