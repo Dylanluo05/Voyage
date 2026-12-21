@@ -3,18 +3,17 @@
 Things only the owner can do before opening Voyage to the public and advertising it.
 Created 2026-10-22 after the pre-release audit; the code-side fixes from that audit
 (blockers, high-priority list, legal pages, SEO, analytics, share-preview function)
-are done but **not yet committed** as of this writing. Tick items off as you go.
+are done and merged to `main`. Updated 2026-12-21 (automated tests now exist; mobile app notes added). Tick items off as you go.
 
 ## 1. Before deploying the audit changes
 
-- [ ] Commit and review the diff (~25 files; ask Claude to split into logical commits + PROGRESS.md entry)
 - [ ] `npm run typecheck` in `backend/` and `frontend/`
 - [ ] Take an Atlas snapshot/backup before deploying
 
 ## 2. Backend environment (Render)
 
 - [ ] `NODE_ENV=production`
-- [ ] `CLIENT_ORIGIN=https://voyagetravel.app` (add `https://www.voyagetravel.app` if used, comma-separated)
+- [ ] `CLIENT_ORIGIN=https://www.voyagetravel.app` (the canonical web host first, then any others, comma-separated). **When shipping the mobile apps also add `capacitor://localhost,https://localhost`** (iOS and Android WebView origins; not `http://localhost`)
 - [ ] `JWT_SECRET` is 32+ random characters (rotating signs everyone out; fine pre-launch)
 - [ ] **`REQUIRE_EMAIL_OTP=true`** (Resend domain is already verified; test a real sign-up from a non-owner email first, since OTP send failures are only logged)
 - [ ] `ADMIN_EMAILS` set, lowercase, every address already a registered account
@@ -77,6 +76,14 @@ are done but **not yet committed** as of this writing. Tick items off as you go.
 - [ ] Delete a throwaway account; its Stripe subscription is cancelled
 - [ ] Sentry shows no new errors from the above
 
+## 8b. Mobile apps (when you are ready to ship them)
+
+- [ ] Run the device checklist in `TESTING.md` §9 on a real iPhone and Android phone
+- [ ] Render: `CLIENT_ORIGIN` includes `capacitor://localhost,https://localhost`
+- [ ] Native build env: `VITE_API_URL=https://api.voyagetravel.app`, `VITE_GOOGLE_IOS_CLIENT_ID`, `VITE_WEB_URL`; Google Cloud has iOS and Android OAuth clients
+- [ ] Decide the app-store billing question (`docs/DECISIONS.md` D-026), then fill in privacy labels / data-safety forms and store listings
+- [ ] Fix or accept the Android Google sign-in token gap (`TESTING.md` §8, O5)
+
 ## 9. Before spending on ads
 
 - [ ] Soft launch to a small group for about a week; watch Anthropic spend, Sentry, Mongo document sizes
@@ -91,6 +98,6 @@ are done but **not yet committed** as of this writing. Tick items off as you go.
 - Existing trips still hold base64 photos in Mongo (needs a one-off migration to Cloudinary)
 - Account deletion doesn't remove Cloudinary files or sidequests the user created
 - `react-router` (needs v7) and `qs` (pinned by Express) advisories remain
-- No automated tests
+- ~~No automated tests~~ Done 2026-12-21: see `TESTING.md` (open findings O1-O13 are listed in its §8)
 - SSE live updates, rate limits and sidequest cooldowns are in-memory (single backend instance only)
 - Free users' sidequest attempts now share the 5/day AI quota with chat (product decision)

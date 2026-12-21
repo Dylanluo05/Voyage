@@ -1,85 +1,72 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for Claude Code in this repo. **Keep this file short** (it is loaded into every chat; a test enforces the size). Detail lives in `docs/`; read it on demand.
+
+Voyage: collaborative trip planner (itinerary, live collaboration, expenses, AI assistant) plus a card-game "sidequest" system (photo-verified real-world dares that earn XP). Web app on Vercel, API on Render, iOS/Android apps via Capacitor.
+
+@docs/STATUS.md
 
 ## Work modes
 
-The user will name one of these modes. Follow it until told to switch.
+The user names one; follow it until told to switch. If none is named, ask or infer from the request.
 
-- **build mode** — Plan and build everything the user asks, end to end. Take the feature from design through implementation without stopping for hand-offs; make reasonable decisions and keep going.
-- **test mode** — Debug, test, and validate code. Focus on finding and fixing bugs, checking behavior, running `npm run typecheck` in both packages, and verifying correctness. Don't build new features unless a fix requires it.
-- **learn mode** — The user implements the feature; you guide them through the process without giving the answer directly. Teach the concepts, point to the right files and approaches, review what they write, and let them do the coding. Never paste code for them to copy.
+- **build mode**: plan and build end to end; make reasonable decisions and keep going.
+- **test mode**: debug, test and validate; find and fix bugs, run the suite, verify. No new features unless a fix needs one.
+- **learn mode**: the user writes the code; you teach concepts and review. **Never paste code for them to copy.**
+
+## Where to read what (don't read it all)
+
+| Read | When |
+|---|---|
+| `docs/STATUS.md` | (auto-loaded) current state, next steps, open questions |
+| `docs/ARCHITECTURE.md` | before touching backend/frontend structure, auth, SSE, AI, billing, deploys, env vars |
+| `docs/DECISIONS.md` | read its index first; open an entry before changing or working around something deliberate (D-NNN) |
+| `docs/DESIGN.md` | before any UI/copy/CSS change |
+| `docs/MOBILE.md` | anything touching Capacitor, deep links, native plugins, phone layout |
+| `TESTING.md` | before writing/fixing tests; has the feature→test map, bug log, checklists |
+| `PROGRESS.md` | recent history (newest first). Read the top, never the whole file. Older: `docs/archive/` |
+| `LAUNCH_CHECKLIST.md` | owner-only pre-launch tasks |
+
+Prefer `grep`/targeted reads over loading whole docs. `README.md` is for humans.
 
 ## Repo shape
 
-Two independent npm projects, no root `package.json`. Run commands from inside `backend/` or `frontend/`.
-
-- `backend/` — Express + TypeScript + Mongoose REST/SSE API (port 4000)
-- `frontend/` — Vite + React 18 + react-router v6 SPA (port 5173)
-
-The `README.md` is stale — it predates AI chat, billing, Spotify, photo logs, and the sidequest/gamification system. Trust the code over the README.
-
-`PROGRESS.md` is a date-stamped log of what's been built and why, maintained across sessions. After completing a feature or fix the user asks to commit, add a dated entry (new date header if the top entry isn't today) summarizing what changed, in the same style as existing entries — a short paragraph, not a copy of the commit message, including any non-obvious tradeoffs or known gaps.
+Three independent npm projects, no root `package.json`; run commands inside each.
+`backend/` (Express + TypeScript + Mongoose, port 4000; `src/app.ts` = `createApp()`, `src/index.ts` = listen) ·
+`frontend/` (Vite + React 18 + react-router v6, port 5173; Capacitor in `ios/` `android/`) ·
+`e2e/` (Playwright, ports 4100/5174) · `scripts/` (`test-all.sh`, `check-tests-updated.sh`) · `.github/workflows/ci.yml`.
 
 ## Commands
 
-### backend/
-- `npm run dev` — ts-node-dev with reload. **Kills whatever is bound to port 4000 first** (`lsof -ti:4000 | xargs kill -9`), so it will terminate an unrelated process on that port.
-- `npm run build` — `tsc` to `dist/`
-- `npm start` — run compiled `dist/index.js`
-- `npm run typecheck` — `tsc --noEmit`
-- One-off scripts (need a populated DB and a user matching the hardcoded email): `npx ts-node src/scripts/reseedSidequests.ts`, `npx ts-node src/scripts/seedTestCompletions.ts`
+- backend: `npm run dev` (**kills whatever is on port 4000 first**) · `build` · `start` · `typecheck` · `test` (`test:watch`, `test:coverage`). One-off scripts: `npx ts-node src/scripts/<name>.ts` (dry run unless `--write`).
+- frontend: `npm run dev` · `build` (`tsc -b && vite build`) · `typecheck` · `test` · `cap:sync|cap:ios|cap:android` (sync refuses a missing/localhost/non-https `VITE_API_URL`; `CAP_ALLOW_LOCAL_API=1` overrides) · `assets`.
+- e2e: `npm test` (`test:mobile`, `test:ui`, `report`); first time `npx playwright install chromium`.
+- Everything CI runs: `scripts/test-all.sh` (`--fast` skips e2e). No ESLint; strict TypeScript everywhere, tests included.
 
-### frontend/
-- `npm run dev` — Vite dev server on 5173
-- `npm run build` — `tsc -b && vite build`
-- `npm run preview` — serve the production build
-- `npm run typecheck` — `tsc --noEmit`
+## Architecture in brief (full version: `docs/ARCHITECTURE.md`)
 
-### Testing / linting
-There is **no test suite and no ESLint config**. `npm run typecheck` in both packages is the only automated check — run it before considering a change done. TypeScript `strict` is on in both.
+- Three models hold nearly everything: `Trip` (one big aggregate with embedded items/groups/expenses/payments/…; a post-save hook pushes SSE), `User` (profile, `aiUsage` plan + daily counter, `xp`), `PublicSidequest` (quests, claims, completions, reviews).
+- Auth: JWT bearer in `localStorage`. Trip access is a query filter (`owner` or `collaborators`); non-members get 404. Public data is built as allow-lists.
+- Live updates: SSE with one-time tokens, in memory, **single backend instance**. Mutate-and-`save()` to notify collaborators (`findOneAndUpdate` does not).
+- **Every AI call goes through `checkAndIncrementQuota()`**, after validating input. Errors: throw `HttpError(status, msg)` or let zod/Mongoose errors propagate.
+- Stripe optional (webhook uses the raw body, mounted before `express.json()`); photos upload browser→Cloudinary, only URLs stored; Sentry/Plausible opt-in.
+- `CLIENT_ORIGIN`: website **first**, then `capacitor://localhost,https://localhost` for the apps. Tests/e2e never read `backend/.env` (`SKIP_DOTENV=1`).
 
-## Environment
+## Testing rules (every mode)
 
-Backend `.env` (see `backend/.env.example`): `MONGO_URI`, `JWT_SECRET` (required), `JWT_EXPIRES_IN`, `CLIENT_ORIGIN` (comma-separated list allowed), `ANTHROPIC_API_KEY`, `SPOTIFY_CLIENT_ID`/`SPOTIFY_CLIENT_SECRET`, plus optional `STRIPE_SECRET_KEY`/`STRIPE_WEBHOOK_SECRET`/`STRIPE_PRICE_*`, `PEXELS_API_KEY`, `ADMIN_EMAILS`. The Anthropic SDK is constructed as `new Anthropic()` and reads `ANTHROPIC_API_KEY` from the environment implicitly.
+1. **Tests change with the code.** New feature → tests at the lowest layer that proves it (+ e2e for a user journey). Changed behaviour → update the old tests, don't delete them. Bug fix → a test that fails first, then the fix. CI fails a PR that changes app code without a test change (`[skip-test-check]` in the title if truly none needed).
+2. **Keep `TESTING.md` current** (coverage map §6, bug log §8, progress log §11, process §12).
+3. **A rule that lives in two places gets a drift guard** in `backend/src/test/parity.test.ts`.
+4. **Prove a new test can fail** before trusting it; read failures (several early ones were bad tests).
+5. **No real services or secrets in tests.** Mock or fake them.
+6. **Mobile-only behaviour can't be proven in CI**: say plainly what was and wasn't checked on a device.
+7. **Report faithfully**: which suites ran, counts, anything skipped or failing.
 
-Frontend `.env` (see `frontend/.env.example`): `VITE_API_URL` (default `http://localhost:4000`), `VITE_GOOGLE_MAPS_API_KEY`. Google OAuth client ID is currently wired in code, not env.
+## Context hygiene (how we keep chats cheap and well-informed)
 
-## Architecture
-
-### Data model — three Mongoose models hold almost everything
-- **`Trip`** is a large aggregate document. Itinerary `items`, `groups`, `playlist`, `log` (photos + ratings), `hotels`, `flights`, `expenses`, `dayAnchors`, `collaborators` are all embedded subdocuments. Most mutations load the whole trip, mutate arrays in memory, and call `trip.save()`. A `tripSchema.post('save')` hook calls `notifyTripUpdate()` to fan out an SSE event — so any save propagates to connected clients.
-- **`User`** carries `aiUsage` (plan + daily AI request counter + Stripe IDs), gamification state (`xp`, `badges`, `sidequestHistory`), and profile fields.
-- **`PublicSidequest`** — the card-game-themed challenge system: each has a `cardSuit`/`cardRank` that determines `xpReward`, plus `claims`, `completions` (with photo), `comments`, and an optional `event` with `enrollments`.
-
-### Auth
-JWT bearer tokens. `signToken({ sub, email })` in `middleware/auth.ts`; `requireAuth` verifies and sets `req.user`. Frontend stores the token in `localStorage` under `trip_planner_token` and `api/client.ts`'s `apiFetch` attaches it. Registration/login also supports Google (`google-auth-library` verifies a Google access token server-side).
-
-Trip access control is a query filter, not middleware: `{ _id, $or: [{ owner }, { collaborators }] }`. Public read-only access is via `shareToken` (`/share/:token` → `/api/public`) or the `isPublic` flag (Discover feed).
-
-### Real-time updates (SSE) — in-memory, single-instance only
-`lib/tripEvents.ts` and `lib/sseTokens.ts` are process-local `Map`s. Flow: `EventSource` can't send auth headers, so the client first `POST`s `/api/trips/:id/sse-token` (one-time token, 30s TTL) then opens `GET /api/trips/:id/events?token=...`. **This does not survive horizontal scaling** — multiple backend instances would each only notify their own connected clients.
-
-### AI features (Anthropic SDK)
-- `controllers/chatController.ts` — streaming SSE chat agent embedded in a trip. Defines tools (`add_itinerary_items`, `replace_day`, `add_photos`); executes tool calls server-side against the trip, streams `text` / `tool_result` / `done` events. Uses model `claude-sonnet-4-6`.
-- `lib/vibeInterpreter.ts` — playlist song suggestions from vibe keywords (model `claude-haiku-4-5-20251001`).
-- `controllers/importController.ts` — parse pasted hotel/flight confirmation text into structured JSON (haiku).
-- **Every AI call must go through `lib/aiQuota.ts` `checkAndIncrementQuota()` first.** `TIER_CONFIG` defines per-plan daily AI limits and trip caps (`free`/`explorer`/`pro`/`globetrotter`). Emails in `ADMIN_EMAILS` bypass all quotas. Trip creation checks `checkTripQuota()`.
-
-### Billing (Stripe, optional)
-`routes/billing.ts` mounts `POST /api/billing/webhook` with `express.raw()` **before** the global `express.json()` — the raw body is required for signature verification. Webhook handlers (`checkout.session.completed`, `customer.subscription.updated`/`deleted`) write `user.aiUsage.plan`. If `STRIPE_SECRET_KEY` is unset, billing endpoints return 503 and the app otherwise works.
-
-### Media
-- **Pexels** (server-side, `PEXELS_API_KEY`) auto-fetches stock photos for itinerary items in chat and `/api/photos`.
-- **Cloudinary** — user-uploaded photos (trip log, sidequest completions) upload *directly from the browser* using an unsigned preset hardcoded in `frontend/src/utils/image.ts`; only the resulting URL is stored in Mongo. Images are canvas-compressed client-side before upload.
-- **Spotify** — `lib/spotify.ts` uses client-credentials (cached token) for track search; a separate OAuth auth-code flow (`controllers/spotifyController.ts`, `/api/spotify/callback`) lets a user export a trip playlist to their own account.
-
-### Frontend specifics
-- `AuthContext` provides `user` + auth actions; `ProtectedRoute` guards routes.
-- `api/*.ts` wrap `apiFetch`; errors surface as `ApiError` with `.status`.
-- Itinerary drag-and-drop uses `@dnd-kit`. Maps use `@react-google-maps/api`. `exifr` reads EXIF geotags from uploaded photos.
-- Theme (`light`/`dark`) is set on `<html data-theme>` by an inline script in `index.html` reading `localStorage['voyage-theme']`; `hooks/useTheme.ts` toggles it.
-- Deployed on Vercel (`vercel.json`): SPA rewrite-all-to-index plus a `Cross-Origin-Opener-Policy: same-origin-allow-popups` header needed for the Google sign-in popup.
-
-### Error handling convention
-Throw `HttpError(status, message)` (from `middleware/error.ts`) or let `ZodError` propagate; the central `errorHandler` maps them to JSON responses (`ZodError` → 400 with `details`, `HttpError` → its status, else 500). Request bodies are validated with `zod`.
+- **Start:** `docs/STATUS.md` is already loaded. Read other docs only per the table above. Don't re-derive decisions: check `docs/DECISIONS.md`.
+- **During:** when you make a non-obvious design choice, or the user states a preference/rule, record it (a `D-NNN` entry, or `docs/DESIGN.md` for UI rules) before finishing.
+- **End of a work session (or when asked): run `/wrap-up`.** It rewrites `docs/STATUS.md`, adds decisions, adds a dated `PROGRESS.md` entry (short paragraph with tradeoffs and known gaps; the user must have asked to commit) and updates `TESTING.md`.
+- **Budgets (enforced by `backend/src/test/docs.test.ts`):** this file ≤ 120 lines / 9 KB; `docs/STATUS.md` ≤ 70 lines; `PROGRESS.md` ≤ 20 KB (move older entries to `docs/archive/`); decision entries stay short; every doc in `docs/` is listed above.
+- Put detail in the on-demand docs, not here. If this file grows, move content out.
+- Auto-memory holds only user preferences and pointers. Never store diaries or code facts there.
