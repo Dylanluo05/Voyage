@@ -17,6 +17,8 @@ import { httpsUrl, uploadedPhotoUrl } from '../lib/urls';
 
 const MAX_ITEMS_PER_TRIP = 500;
 const MAX_LOG_PHOTOS_PER_TRIP = 200;
+const MAX_PLAYLIST_TRACKS = 200;
+const MAX_PUBLIC_TRIPS = 100;
 
 const locationSchema = z
   .object({
@@ -142,16 +144,21 @@ export async function updateTrip(req: Request, res: Response, next: NextFunction
   try {
     ensureValidObjectId(req.params.id, 'trip id');
     const data = tripUpdateSchema.parse(req.body);
-    const update: Record<string, unknown> = { ...data };
-    if (data.startDate) update.startDate = new Date(data.startDate);
-    if (data.endDate) update.endDate = new Date(data.endDate);
 
-    const trip = await Trip.findOneAndUpdate(
-      accessFilter(req, req.params.id),
-      update,
-      { new: true }
-    ).populate(COLLAB_POPULATE);
+    // Load, change and save the document (rather than findOneAndUpdate) so the dates can be checked
+    // against what is stored, schema validators run, and the post-save hook tells connected
+    // collaborators the trip changed.
+    const trip = await Trip.findOne(accessFilter(req, req.params.id));
     if (!trip) throw new HttpError(404, 'Trip not found');
+
+    const startDate = data.startDate ? new Date(data.startDate) : trip.startDate;
+    const endDate = data.endDate ? new Date(data.endDate) : trip.endDate;
+    if (endDate < startDate) throw new HttpError(400, 'endDate must be on or after startDate');
+
+    const { startDate: _s, endDate: _e, ...rest } = data; // eslint-disable-line @typescript-eslint/no-unused-vars
+    trip.set({ ...rest, startDate, endDate });
+    await trip.save();
+    await trip.populate(COLLAB_POPULATE);
     res.json(trip);
   } catch (err) {
     next(err);
@@ -278,6 +285,9 @@ export async function createGroup(req: Request, res: Response, next: NextFunctio
 
     const trip = await Trip.findOne(accessFilter(req, req.params.id));
     if (!trip) throw new HttpError(404, 'Trip not found');
+    if (!itemIds.some((id) => trip.items.some((i) => i._id?.toString() === id))) {
+      throw new HttpError(400, 'None of those items are in this trip');
+    }
 
     const dayTopCount = trip.groups.filter((g) => g.day === day).length +
       trip.items.filter((i) => i.day === day && !i.groupId).length;
@@ -493,6 +503,7 @@ export async function addTrack(req: Request, res: Response, next: NextFunction):
     if (!trip) throw new HttpError(404, 'Trip not found');
     const alreadyAdded = trip.playlist.some((t) => t.spotifyId === track.spotifyId);
     if (alreadyAdded) throw new HttpError(409, 'Track already in playlist');
+    if (trip.playlist.length >= MAX_PLAYLIST_TRACKS) throw new HttpError(400, `A playlist can have at most ${MAX_PLAYLIST_TRACKS} tracks`);
     trip.playlist.push({ ...track, addedBy: ownerId(req) });
     await trip.save();
     await trip.populate(COLLAB_POPULATE);
@@ -658,10 +669,13 @@ export async function removeLogPhoto(req: Request, res: Response, next: NextFunc
 export async function rateItem(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     ensureValidObjectId(req.params.id, 'trip id');
+    ensureValidObjectId(req.params.itemId, 'item id');
     const { rating } = z.object({ rating: z.number().int().min(1).max(5) }).parse(req.body);
     const uid = ownerId(req);
     const trip = await Trip.findOne(accessFilter(req, req.params.id));
     if (!trip) throw new HttpError(404, 'Trip not found');
+    // Only real items can be rated; otherwise any member could grow the trip document without limit.
+    if (!trip.items.some((i) => i._id?.toString() === req.params.itemId)) throw new HttpError(404, 'Item not found');
     const itemId = new Types.ObjectId(req.params.itemId);
     const existing = trip.log.ratings.find(
       (r) => r.itemId.equals(itemId) && r.userId.equals(uid)
@@ -1068,7 +1082,9 @@ export async function listPublicTrips(req: Request, res: Response, next: NextFun
   try {
     const { destination } = req.query;
     const safeDestination = destination ? String(destination).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : null;
-    const trips = await Trip.find({ isPublic: true, ...(safeDestination && { destination: new RegExp(safeDestination, 'i') }) }).select('title destination startDate endDate items owner shareToken');
+    const trips = await Trip.find({ isPublic: true, ...(safeDestination && { destination: new RegExp(safeDestination, 'i') }) }).select('title destination startDate endDate items owner shareToken')
+      .sort({ updatedAt: -1 })
+      .limit(MAX_PUBLIC_TRIPS);
     res.json(trips);
   } catch (err) {
     next(err);

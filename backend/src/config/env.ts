@@ -1,6 +1,8 @@
 import dotenv from 'dotenv';
 
-dotenv.config();
+// Tests (and the e2e server) set SKIP_DOTENV so they can never pick up a developer's real .env
+// (Atlas URL, live API keys) by accident.
+if (process.env.SKIP_DOTENV !== '1') dotenv.config();
 
 function required(name: string, fallback?: string): string {
   const value = process.env[name] ?? fallback;
@@ -8,6 +10,20 @@ function required(name: string, fallback?: string): string {
     throw new Error(`Missing required env var: ${name}`);
   }
   return value;
+}
+
+/**
+ * Origins the native app's WebView sends: iOS uses capacitor://localhost; Android uses
+ * https://localhost (Capacitor's default scheme since v6) or http://localhost. They're listed in
+ * CLIENT_ORIGIN so CORS lets the app in, but they are never a place to send a browser or an email link.
+ */
+export function isAppOrigin(origin: string): boolean {
+  return (
+    origin.startsWith('capacitor://') ||
+    origin.startsWith('ionic://') ||
+    origin === 'http://localhost' ||
+    origin === 'https://localhost'
+  );
 }
 
 const nodeEnv = process.env.NODE_ENV ?? 'development';
@@ -27,7 +43,8 @@ export const env = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '7d',
   clientOrigins: (process.env.CLIENT_ORIGIN ?? 'http://localhost:5173')
     .split(',').map(o => o.trim()).filter(Boolean),
-  get clientOrigin() { return this.clientOrigins[0]; },
+  /** The web app's own origin (first entry that isn't a native-app origin), for redirects and email links. */
+  get clientOrigin() { return this.clientOrigins.find((o) => !isAppOrigin(o)) ?? this.clientOrigins[0]; },
   nodeEnv,
   isProduction,
   stripeSecretKey: process.env.STRIPE_SECRET_KEY ?? '',
@@ -39,6 +56,7 @@ export const env = {
   resendApiKey: process.env.RESEND_API_KEY ?? '',
   mailFrom: process.env.MAIL_FROM ?? 'Voyage <onboarding@resend.dev>',
   requireEmailOtp: process.env.REQUIRE_EMAIL_OTP === 'true',
-  adminEmails: new Set((process.env.ADMIN_EMAILS ?? '').split(',').map(e => e.trim()).filter(Boolean)),
+  // Emails are stored lowercase on users, so compare lowercase.
+  adminEmails: new Set((process.env.ADMIN_EMAILS ?? '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean)),
   sentryDsn: process.env.SENTRY_DSN ?? '',
 };

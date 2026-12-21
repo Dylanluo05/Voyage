@@ -1,5 +1,6 @@
 const SPOTIFY_AUTH_BASE = 'https://accounts.spotify.com';
 const SPOTIFY_API_BASE = 'https://api.spotify.com/v1';
+const SPOTIFY_MAX_TRACKS_PER_REQUEST = 100;
 
 let cachedToken: string | null = null;
 let tokenExpiresAt = 0;
@@ -94,12 +95,13 @@ export async function createPlaylistForTrip(
   if (!createRes.ok) throw new Error(`Failed to create playlist: ${createRes.status}`);
   const playlist = await createRes.json() as { id: string; external_urls: { spotify: string } };
 
-  if (trackIds.length > 0) {
-    const uris = trackIds.map((id) => `spotify:track:${id}`);
+  // Spotify accepts at most 100 tracks per request, so add them in batches (in order).
+  const uris = trackIds.map((id) => `spotify:track:${id}`);
+  for (let i = 0; i < uris.length; i += SPOTIFY_MAX_TRACKS_PER_REQUEST) {
     const addRes = await fetch(`${SPOTIFY_API_BASE}/playlists/${playlist.id}/tracks`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ uris }),
+      body: JSON.stringify({ uris: uris.slice(i, i + SPOTIFY_MAX_TRACKS_PER_REQUEST) }),
     });
     if (!addRes.ok) throw new Error(`Failed to add tracks: ${addRes.status}`);
   }

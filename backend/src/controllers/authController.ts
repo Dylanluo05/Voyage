@@ -81,9 +81,17 @@ export async function googleAuth(req: Request, res: Response, next: NextFunction
   try {
     const { accessToken } = googleAuthScheme.parse(req.body);
     googleClient.setCredentials({ access_token: accessToken });
-    const userinfoResp = await googleClient.request<{ sub: string; email: string; email_verified?: boolean; name: string }>({
-      url: 'https://www.googleapis.com/oauth2/v3/userinfo',
-    });
+    let userinfoResp;
+    try {
+      userinfoResp = await googleClient.request<{ sub: string; email: string; email_verified?: boolean; name: string }>({
+        url: 'https://www.googleapis.com/oauth2/v3/userinfo',
+      });
+    } catch (err) {
+      // Google answers 4xx for an expired or revoked token (the caller's problem); anything else is on our side of the wire.
+      const status = (err as { response?: { status?: number }; status?: number }).response?.status ?? (err as { status?: number }).status;
+      if (status && status >= 400 && status < 500) throw new HttpError(401, 'Invalid Google access token');
+      throw new HttpError(502, 'Could not reach Google. Try again.');
+    }
     if (userinfoResp.status !== 200) throw new HttpError(401, 'Invalid Google access token');
     const { sub, name } = userinfoResp.data;
     const email = userinfoResp.data.email?.toLowerCase();

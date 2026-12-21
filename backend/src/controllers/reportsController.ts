@@ -11,12 +11,18 @@ function ensureValidObjectId(id: string, label = 'id'): void {
   if (!Types.ObjectId.isValid(id)) throw new HttpError(400, `Invalid ${label}`);
 }
 
-const createReportSchema = z.object({
-  targetType: z.enum(['trip', 'sidequest', 'sidequestCompletion', 'sidequestComment']),
-  targetId: z.string(),
-  subTargetId: z.string().optional(),
-  reason: z.string().min(1, 'Please describe the issue').max(300),
-});
+const createReportSchema = z
+  .object({
+    targetType: z.enum(['trip', 'sidequest', 'sidequestCompletion', 'sidequestComment']),
+    targetId: z.string(),
+    subTargetId: z.string().optional(),
+    reason: z.string().min(1, 'Please describe the issue').max(300),
+  })
+  // A report on one completion or comment has to say which, or an admin can't tell what was reported.
+  .refine((r) => !(r.targetType === 'sidequestCompletion' || r.targetType === 'sidequestComment') || !!r.subTargetId, {
+    message: 'Say which completion or comment you are reporting',
+    path: ['subTargetId'],
+  });
 
 export async function createReport(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {

@@ -27,7 +27,7 @@ export async function updateProfile(req: Request, res: Response, next: NextFunct
     try {
         const { bio, wishlist, avatarUrl } = z.object({
             bio: z.string().max(300).optional(),
-            wishlist: z.array(z.string().min(1)).optional(),
+            wishlist: z.array(z.string().trim().min(1).max(100)).max(50).optional(),
             avatarUrl: httpsUrl.optional().or(z.literal('')),
         }).parse(req.body);
         const user = await User.findById(ownerId(req)).select('name email bio wishlist avatarUrl badges xp sidequestHistory createdAt');

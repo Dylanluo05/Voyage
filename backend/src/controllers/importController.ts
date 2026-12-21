@@ -13,7 +13,12 @@ const BodySchema = z.object({ text: z.string().min(1).max(12000) });
 function extractJson(text: string): unknown {
   const match = text.match(/\{[\s\S]*\}/);
   if (!match) throw new HttpError(422, 'Could not extract booking details from that text');
-  return JSON.parse(match[0]);
+  try {
+    return JSON.parse(match[0]);
+  } catch {
+    // The model produced something JSON-shaped but not valid JSON: the text couldn't be read, not a server fault.
+    throw new HttpError(422, 'Could not extract booking details from that text');
+  }
 }
 
 export async function parseHotelConfirmation(
@@ -23,8 +28,9 @@ export async function parseHotelConfirmation(
 ): Promise<void> {
   try {
     if (!req.user) { next(new HttpError(401, 'Unauthenticated')); return; }
-    await checkAndIncrementQuota(req.user.sub);
+    // Validate first so a malformed request doesn't burn a unit of the daily AI quota.
     const { text } = BodySchema.parse(req.body);
+    await checkAndIncrementQuota(req.user.sub);
 
     const message = await anthropic.messages.create({
       model: MODEL,
@@ -59,7 +65,8 @@ ${text}`,
     });
 
     await recordAiCost(MODEL, 'import', message.usage);
-    const raw = message.content[0].type === 'text' ? message.content[0].text.trim() : '{}';
+    const first = message.content[0];
+    const raw = first?.type === 'text' ? first.text.trim() : '{}';
     res.json(extractJson(raw));
   } catch (err) {
     next(err);
@@ -73,8 +80,9 @@ export async function parseFlightConfirmation(
 ): Promise<void> {
   try {
     if (!req.user) { next(new HttpError(401, 'Unauthenticated')); return; }
-    await checkAndIncrementQuota(req.user.sub);
+    // Validate first so a malformed request doesn't burn a unit of the daily AI quota.
     const { text } = BodySchema.parse(req.body);
+    await checkAndIncrementQuota(req.user.sub);
 
     const message = await anthropic.messages.create({
       model: MODEL,
@@ -116,7 +124,8 @@ ${text}`,
     });
 
     await recordAiCost(MODEL, 'import', message.usage);
-    const raw = message.content[0].type === 'text' ? message.content[0].text.trim() : '{}';
+    const first = message.content[0];
+    const raw = first?.type === 'text' ? first.text.trim() : '{}';
     res.json(extractJson(raw));
   } catch (err) {
     next(err);

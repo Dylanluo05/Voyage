@@ -26,6 +26,17 @@ async function fetchPexelsPhoto(query: string): Promise<string | undefined> {
   }
 }
 
+/**
+ * The model is asked for "HH:mm" but nothing guarantees it. Anything else would be stored as-is and
+ * later break the time pickers and the calendar export, so keep only real 24h times (zero-padded).
+ */
+function cleanTime(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const m = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
+  if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return undefined;
+  return `${m[1].padStart(2, '0')}:${m[2]}`;
+}
+
 function ensureValidObjectId(id: string, label = 'id'): void {
   if (!Types.ObjectId.isValid(id)) throw new HttpError(400, `Invalid ${label}`);
 }
@@ -193,8 +204,8 @@ Answer travel questions and help the user plan their trip. When they ask to add 
             title: item.title,
             day: clampedDay,
             position: maxPos + 1,
-            startTime: item.startTime,
-            endTime: item.endTime,
+            startTime: cleanTime(item.startTime),
+            endTime: cleanTime(item.endTime),
             category: item.category as ItineraryItemData['category'],
             notes: item.notes,
             imageUrl,
@@ -217,6 +228,8 @@ Answer travel questions and help the user plan their trip. When they ask to add 
         const toRemove = trip.items.filter(i => i.day === clampedDay).map(i => i._id);
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         for (const id of toRemove) (trip.items as any).pull(id);
+        // Groups on this day only held the items just removed; leaving them would show empty group headers.
+        trip.groups = trip.groups.filter(g => g.day !== clampedDay) as typeof trip.groups;
 
         for (const [idx, item] of items.entries()) {
           const imageUrl = await fetchPexelsPhoto(`${item.title} ${trip.destination}`);
@@ -224,8 +237,8 @@ Answer travel questions and help the user plan their trip. When they ask to add 
             title: item.title,
             day: clampedDay,
             position: idx,
-            startTime: item.startTime,
-            endTime: item.endTime,
+            startTime: cleanTime(item.startTime),
+            endTime: cleanTime(item.endTime),
             category: item.category as ItineraryItemData['category'],
             notes: item.notes,
             imageUrl,

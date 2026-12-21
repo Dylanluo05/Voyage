@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { ZodError } from 'zod';
+import mongoose from 'mongoose';
 import * as Sentry from '@sentry/node';
 import { env } from '../config/env';
 
@@ -19,6 +20,15 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
   }
   if (err instanceof HttpError) {
     res.status(err.status).json({ error: err.message });
+    return;
+  }
+  // A malformed ObjectId in a URL (e.g. /api/trips/abc) is the caller's mistake, not a server fault.
+  if (err instanceof mongoose.Error.CastError) {
+    res.status(400).json({ error: `Invalid ${err.path === '_id' ? 'id' : err.path}` });
+    return;
+  }
+  if (err instanceof mongoose.Error.ValidationError) {
+    res.status(400).json({ error: 'Validation failed', details: Object.keys(err.errors) });
     return;
   }
   // body-parser failures (malformed JSON, payload too large) are client errors.

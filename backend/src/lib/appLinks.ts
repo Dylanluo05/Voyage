@@ -1,13 +1,8 @@
 import { env } from '../config/env';
 
-/**
- * The web app's origin for browser redirects: the first CLIENT_ORIGIN entry that isn't one of the
- * native app's own origins (capacitor://localhost, http://localhost), so listing those in any
- * order can't send web users to the wrong place.
- */
+/** The web app's origin for browser redirects (never one of the native app's own origins). */
 function webOrigin(): string {
-  const isAppOrigin = (o: string) => o.startsWith('capacitor://') || o === 'http://localhost' || o === 'https://localhost';
-  return env.clientOrigins.find((o) => !isAppOrigin(o)) ?? env.clientOrigin;
+  return env.clientOrigin;
 }
 
 /** Custom URL scheme registered by the Capacitor app (iOS Info.plist / Android manifest). */

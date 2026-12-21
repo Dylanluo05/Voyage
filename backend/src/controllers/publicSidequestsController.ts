@@ -71,6 +71,10 @@ function ownerId(req: Request): Types.ObjectId {
     return new Types.ObjectId(req.user.sub);
 }
 
+function ensureValidObjectId(id: string, label = 'id'): void {
+    if (!Types.ObjectId.isValid(id)) throw new HttpError(400, `Invalid ${label}`);
+}
+
 const MAX_PLACES = 12;
 const placeInput = z.object({
     name: z.string().trim().min(1).max(120),
@@ -373,7 +377,7 @@ export async function enrollInSidequest(req: Request, res: Response, next: NextF
         if (!user) throw new HttpError(404, 'User not found');
         if (!publicSidequest.event) throw new HttpError(400, 'Public sidequest does not have an active event');
         if (publicSidequest.event.enrollments.some((e) => e.userId.equals(uid))) throw new HttpError(400, 'User already enrolled in public sidequest event');
-        if (publicSidequest.event.maxParticipants && publicSidequest.event.maxParticipants === publicSidequest.event.enrollments.length) throw new HttpError(400, 'Sidequest enrollment limit already reached');
+        if (publicSidequest.event.maxParticipants && publicSidequest.event.enrollments.length >= publicSidequest.event.maxParticipants) throw new HttpError(400, 'Sidequest enrollment limit already reached');
         publicSidequest.event.enrollments.push({ userId: uid, userName: user.name, enrolledAt: new Date() });
         if (!publicSidequest.claims.some(c => c.userId.equals(uid))) {
             publicSidequest.claims.push({ userId: uid, userName: user.name, claimedAt: new Date() });
@@ -473,6 +477,7 @@ export async function removeComment(req: Request, res: Response, next: NextFunct
 export async function assignClaimToTrip(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
         const { tripId } = z.object({ tripId: z.string().min(1) }).parse(req.body);
+        ensureValidObjectId(tripId, 'trip id');
         const uid = ownerId(req);
         const sq = await PublicSidequest.findById(req.params.id);
         if (!sq) throw new HttpError(404, 'Sidequest not found');
@@ -504,6 +509,7 @@ export async function unassignClaimFromTrip(req: Request, res: Response, next: N
 export async function listSidequestsByTrip(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
         const uid = ownerId(req);
+        ensureValidObjectId(req.params.tripId, 'trip id');
         const tripId = new Types.ObjectId(req.params.tripId);
         const sidequests = await PublicSidequest.find({
             claims: { $elemMatch: { userId: uid, tripId } },

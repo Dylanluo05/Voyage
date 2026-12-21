@@ -1,5 +1,10 @@
 import { env } from '../config/env';
 
+/** Subjects are plain text, not HTML: show names as typed, and keep line breaks out of the header. */
+function plainSubject(s: string): string {
+  return s.replace(/[\r\n]+/g, ' ').trim();
+}
+
 function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 }
@@ -64,7 +69,7 @@ export async function sendTripInviteEmail(to: string, inviterName: string, tripT
   const link = `${env.clientOrigin}/register?email=${encodeURIComponent(to)}`;
   await sendEmail(
     to,
-    `${safeName} invited you to plan "${safeTitle}" on Voyage`,
+    plainSubject(`${inviterName} invited you to plan "${tripTitle}" on Voyage`),
     emailLayout(
       `<p style="margin:0 0 20px; font-size:15px; line-height:1.6; color:${INK_SOFT};">` +
         `<strong style="color:${INK};">${safeName}</strong> invited you to collaborate on ` +
@@ -80,7 +85,7 @@ export async function sendReviewRequestEmail(to: string, submitterName: string, 
   const link = `${env.clientOrigin}/sidequests`;
   await sendEmail(
     to,
-    `Photo review requested on "${escapeHtml(questTitle)}"`,
+    plainSubject(`Photo review requested on "${questTitle}"`),
     emailLayout(
       `<p style="margin:0 0 20px; font-size:15px; line-height:1.6; color:${INK_SOFT};">` +
         `<strong style="color:${INK};">${escapeHtml(submitterName)}</strong> submitted a photo for ` +

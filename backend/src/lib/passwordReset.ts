@@ -18,9 +18,9 @@ export async function issuePasswordReset(email: string): Promise<void> {
   if (!user) return;
 
   const existing = await PasswordReset.findOne({ userId: user._id });
-  if (existing && Date.now() - existing.lastSentAt.getTime() < RESEND_COOLDOWN_MS) {
-    throw new HttpError(429, 'Please wait before requesting another reset email');
-  }
+  // Inside the cooldown, quietly do nothing. Answering 429 here (only ever for real accounts)
+  // would let anyone probe which emails are registered.
+  if (existing && Date.now() - existing.lastSentAt.getTime() < RESEND_COOLDOWN_MS) return;
 
   const token = randomBytes(32).toString('hex');
   const now = new Date();
