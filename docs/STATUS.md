@@ -16,7 +16,7 @@ Last updated: **2026-12-21**.
 
 ## Do next (suggested, in order)
 
-1. Check the Render and Vercel deploys of the merge are healthy (login, create a trip, open a share link, one AI chat message).
+1. **Render has not picked up the 2026-12-21 merge.** Vercel did (verified). As of 23:08 UTC, 13+ minutes after the push, `api.voyagetravel.app` still ran the old backend (`POST /api/auth/google` with a bogus token gave 500; the new build gives 401). A clean install + build of `origin/main` succeeds, so the code isn't the cause: check the Render dashboard (is Auto-Deploy on for `main`? set to "After CI checks pass"? a failed build?). Then smoke-test: login, create a trip, open a share link, one AI chat message.
 2. In GitHub, make the CI jobs required checks on `main` (branch protection) so red CI blocks merging.
 3. Run the device checklist (`TESTING.md` §9) on a real iPhone and Android phone; first set Render's `CLIENT_ORIGIN` to include `capacitor://localhost,https://localhost`.
 4. Decide the open items in `TESTING.md` §8 (O1-O5): token revocation, login rate-limit keying, pricing page vs enforced features, Android Google token gap.
