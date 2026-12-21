@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { copyText, tripShareUrl } from '../utils/shareLink';
 import { getPublicTrip } from '../api/trips';
 import type { Trip, ItineraryItem } from '../types';
 import { Icon } from '../components/Icon';
@@ -114,7 +115,8 @@ export default function SharePage() {
   }, [days]);
 
   function copyLink() {
-    navigator.clipboard.writeText(window.location.href).then(() => {
+    void copyText(token ? tripShareUrl(token) : window.location.href).then((ok) => {
+      if (!ok) return;
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     });

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { syncStatusBar } from '../utils/native';
 
 type Theme = 'light' | 'dark';
 
@@ -11,6 +12,7 @@ export function useTheme() {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('voyage-theme', theme);
+    void syncStatusBar(theme);
   }, [theme]);
 
   function toggleTheme() {

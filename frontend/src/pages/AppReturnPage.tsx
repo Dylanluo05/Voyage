@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { appUrlForPath, safeInAppPath } from '../utils/deepLink';
 
 /**
  * Landing page for Stripe's success/cancel URLs when checkout was started from the native app.
@@ -8,9 +9,8 @@ import { Link, useSearchParams } from 'react-router-dom';
  */
 export default function AppReturnPage() {
   const [params] = useSearchParams();
-  const to = params.get('to') ?? '/';
-  const safeTo = /^\/(?![/\\])/.test(to) ? to : '/';
-  const appUrl = `voyage://open?path=${encodeURIComponent(safeTo)}`;
+  const safeTo = safeInAppPath(params.get('to'));
+  const appUrl = appUrlForPath(safeTo);
 
   useEffect(() => {
     window.location.href = appUrl;

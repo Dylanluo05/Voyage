@@ -15,6 +15,8 @@ export function getMyBudget(trip: Trip, userId?: string): number | undefined {
 
 function nightsBetween(checkIn: string, checkOut: string): number {
   const ms = new Date(checkOut).getTime() - new Date(checkIn).getTime();
+  // Unreadable dates (e.g. from an imported confirmation) count as one night rather than poisoning the total with NaN.
+  if (!Number.isFinite(ms)) return 1;
   return Math.max(1, Math.round(ms / (1000 * 60 * 60 * 24)));
 }
 

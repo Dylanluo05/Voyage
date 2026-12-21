@@ -8,7 +8,7 @@ import {
 } from 'react';
 import type { User, OtpPurpose } from '../types';
 import * as authApi from '../api/auth';
-import { ApiError, getToken, setToken } from '../api/client';
+import { ApiError, UNAUTHORIZED_EVENT, getToken, setToken } from '../api/client';
 import { track } from '../utils/analytics';
 
 interface AuthContextValue {
@@ -172,7 +172,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     setToken(null);
     setUser(null);
+    // The cache effect skips writes while unverified, so clear it here: nothing of the
+    // previous person's profile should be left on the device after they sign out.
+    writeCachedUser(null);
+    setUnverified(false);
   }, []);
+
+  // The server rejected our token mid-session (expired, or the account is gone): sign out
+  // instead of leaving a screen where everything silently fails.
+  useEffect(() => {
+    window.addEventListener(UNAUTHORIZED_EVENT, logout);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, logout);
+  }, [logout]);
 
   return (
     <AuthContext.Provider

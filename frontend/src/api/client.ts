@@ -21,6 +21,9 @@ export class ApiError extends Error {
   }
 }
 
+/** Fired when the server rejects the signed-in user's token, so the app can sign them out. */
+export const UNAUTHORIZED_EVENT = 'voyage:unauthorized';
+
 export async function apiFetch<T>(
   path: string,
   options: RequestInit = {}
@@ -41,12 +44,26 @@ export async function apiFetch<T>(
   }
 
   const text = await res.text();
-  const data = text ? JSON.parse(text) : undefined;
+  // A proxy or gateway error page is HTML, not JSON: don't let the parse error escape as a SyntaxError.
+  let data: { error?: string; [k: string]: unknown } | undefined;
+  let parsed = true;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      parsed = false;
+    }
+  }
 
   if (!res.ok) {
-    const message =
-      (data && (data.error as string)) || res.statusText || 'Request failed';
+    // A 401 on a call we signed means the session expired (a phone app can sit suspended for days).
+    // Login attempts and /me are excluded: they handle their own 401s.
+    if (res.status === 401 && token && !path.startsWith('/api/auth/')) {
+      window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+    }
+    const message = (data && data.error) || res.statusText || 'Request failed';
     throw new ApiError(res.status, message, data);
   }
+  if (!parsed) throw new ApiError(res.status, 'Unexpected response from the server');
   return data as T;
 }

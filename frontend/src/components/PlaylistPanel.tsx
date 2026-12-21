@@ -6,6 +6,22 @@ import { Icon } from './Icon';
 import Reveal from './Reveal';
 import { isNative, openExternal } from '../utils/native';
 
+/** What each `spotify_error` code from the backend's Spotify callback means to a person. */
+export function spotifyErrorMessage(code: string | null): string {
+  switch (code) {
+    case 'access_denied':
+      return 'Spotify access was cancelled, so nothing was exported.';
+    case 'invalid_state':
+      return 'That Spotify sign-in link expired. Start the export again.';
+    case 'forbidden':
+      return 'Your Spotify export could not be matched to this trip.';
+    case 'trip_not_found':
+      return 'That trip no longer exists.';
+    default:
+      return 'Could not create the playlist on Spotify. Please try again.';
+  }
+}
+
 interface Props {
   trip: Trip;
   currentUserId?: string;
@@ -29,22 +45,34 @@ export default function PlaylistPanel({ trip, currentUserId, onUpdate }: Props) 
 
   const [exporting, setExporting] = useState(false);
   const [exportedUrl, setExportedUrl] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   // Spotify sends the user back with ?playlist_exported=... (a full page load on the web, an in-app
   // navigation from the native deep link), so watch the router's search string rather than mount only.
   useEffect(() => {
-    const exported = new URLSearchParams(location.search).get('playlist_exported');
-    if (exported) {
-      setExportedUrl(exported);
+    const params = new URLSearchParams(location.search);
+    const exported = params.get('playlist_exported');
+    const failure = params.get('spotify_error');
+    if (exported || failure) {
+      if (exported) {
+        setExportedUrl(exported);
+        setExportError(null);
+      } else {
+        setExportedUrl(null);
+        setExportError(spotifyErrorMessage(failure));
+      }
       navigate(location.pathname + location.hash, { replace: true });
     }
   }, [location.search, location.pathname, location.hash, navigate]);
 
   async function handleExport() {
     setExporting(true);
+    setExportError(null);
     try {
       const { url } = await tripsApi.getPlaylistExportUrl(trip._id, isNative);
       await openExternal(url);
+    } catch (err) {
+      setExportError(err instanceof Error && err.message ? err.message : spotifyErrorMessage('export_failed'));
     } finally {
       setExporting(false);
     }
@@ -184,6 +212,9 @@ export default function PlaylistPanel({ trip, currentUserId, onUpdate }: Props) 
         <p className="muted small" style={{ marginBottom: 8 }}>
           Exported! <a href={exportedUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--teal)' }}>Open playlist on Spotify →</a>
         </p>
+      )}
+      {exportError && (
+        <p className="error small" role="alert" style={{ marginBottom: 8 }}>{exportError}</p>
       )}
       {trip.playlist.length > 0 && currentUserId && (
         <button type="button" className="ghost small-btn" disabled={exporting} onClick={handleExport} style={{ marginBottom: 12 }}>

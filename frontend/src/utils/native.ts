@@ -7,6 +7,20 @@ export const isNative = Capacitor.isNativePlatform();
 export const platform = Capacitor.getPlatform();
 
 /**
+ * Makes the status bar's icons readable on the app's current theme: light icons on a dark theme and
+ * dark icons on a light one. Call whenever the theme changes. No-op on the web.
+ */
+export async function syncStatusBar(theme: 'light' | 'dark'): Promise<void> {
+  if (!isNative) return;
+  try {
+    const { StatusBar, Style } = await import('@capacitor/status-bar');
+    await StatusBar.setStyle({ style: theme === 'dark' ? Style.Dark : Style.Light });
+  } catch {
+    /* status bar plugin unavailable — non-fatal */
+  }
+}
+
+/**
  * One-time native setup: tags <html> so CSS can target the app shell,
  * styles the status bar, hides the splash screen, and wires the Android back button.
  * No-op on the web.
@@ -16,18 +30,19 @@ export async function initNative(): Promise<void> {
 
   document.documentElement.classList.add('is-native', `is-${platform}`);
 
-  const [{ StatusBar, Style }, { SplashScreen }, { App }] = await Promise.all([
-    import('@capacitor/status-bar'),
+  const [{ SplashScreen }, { App }] = await Promise.all([
     import('@capacitor/splash-screen'),
     import('@capacitor/app'),
   ]);
 
-  try {
-    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-    await StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light });
-    if (platform === 'android') await StatusBar.setOverlaysWebView({ overlay: true });
-  } catch {
-    /* status bar plugin unavailable — non-fatal */
+  await syncStatusBar(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+  if (platform === 'android') {
+    try {
+      const { StatusBar } = await import('@capacitor/status-bar');
+      await StatusBar.setOverlaysWebView({ overlay: true });
+    } catch {
+      /* status bar plugin unavailable — non-fatal */
+    }
   }
 
   // Android hardware back: navigate history, exit only from the root.

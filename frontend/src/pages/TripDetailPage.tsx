@@ -21,6 +21,8 @@ import * as tripsApi from '../api/trips';
 import type { Trip, ItineraryItem, ItemCategory, NewItemInput, Group } from '../types';
 import { ApiError, API_URL, getToken } from '../api/client';
 import { useTripLiveUpdates } from '../hooks/useTripLiveUpdates';
+import { copyText, tripShareUrl } from '../utils/shareLink';
+import { FileSaveUnsupportedError } from '../utils/files';
 import SortableItineraryItem from '../components/SortableItineraryItem';
 import SortableGroupBlock from '../components/SortableGroupBlock';
 import DayColumn from '../components/DayColumn';
@@ -624,8 +626,8 @@ export default function TripDetailPage() {
             type="button"
             className="ghost small-btn"
             onClick={() => {
-              const url = `${window.location.origin}/share/${trip.shareToken}`;
-              navigator.clipboard.writeText(url).then(() => alert('Share link copied!'));
+              const url = tripShareUrl(trip.shareToken);
+              void copyText(url).then((ok) => alert(ok ? 'Share link copied!' : `Copy this link to share your trip:\n${url}`));
             }}
           >
             Share
@@ -634,7 +636,9 @@ export default function TripDetailPage() {
             type="button"
             className="ghost small-btn"
             onClick={() =>
-              tripsApi.downloadTripCalendar(trip._id).catch(() => alert('Failed to export calendar'))
+              tripsApi
+                .downloadTripCalendar(trip._id)
+                .catch((err) => alert(err instanceof FileSaveUnsupportedError ? err.message : 'Failed to export calendar'))
             }
           >
             Export calendar

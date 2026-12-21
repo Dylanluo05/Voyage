@@ -1,4 +1,4 @@
-import { NavLink, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Icon, type IconName } from './Icon';
 
@@ -38,7 +38,9 @@ export default function TabBar() {
         const active =
           pathname.startsWith(tab.to) || (tab.also ?? []).some(p => pathname.startsWith(p));
         return (
-          <NavLink
+          // A plain Link, not NavLink: NavLink overwrites aria-current based on its own exact-route match,
+          // which would drop it for related pages (/claims highlights Quests) that `active` covers.
+          <Link
             key={tab.to}
             to={tab.to}
             className={`tab-bar-item${active ? ' active' : ''}`}
@@ -46,7 +48,7 @@ export default function TabBar() {
           >
             <Icon name={tab.icon} size={24} weight={active ? 'fill' : 'regular'} />
             <span>{tab.label}</span>
-          </NavLink>
+          </Link>
         );
       })}
     </nav>

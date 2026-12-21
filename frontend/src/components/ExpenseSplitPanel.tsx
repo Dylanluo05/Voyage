@@ -3,6 +3,7 @@ import { Trip, Expense } from "../types";
 import { addExpense, updateExpense, removeExpense, addPayment, removePayment } from "../api/trips";
 import { Icon } from "./Icon";
 import Reveal from "./Reveal";
+import { allocateCustomShares, computeDebts, splitEvenly } from "../utils/expenses";
 
 interface ExpenseSplitPanelProps {
     trip: Trip;
@@ -36,24 +37,7 @@ export default function ExpenseSplitPanel({ trip, currentUserId, onUpdate }: Exp
     const baseSum = form.splits.filter(s => s.included).reduce((acc, s) => acc + s.base, 0);
     // Custom mode: each person enters their pre-tax subtotal; tax + tip are spread proportionally.
     const remaining = form.amount - baseSum;
-    const customAmounts = useMemo(() => {
-        const result: Record<string, number> = {};
-        const active = form.splits.filter(s => s.included);
-        if (baseSum <= 0) return result;
-        let allocated = 0;
-        active.forEach(s => {
-            result[s.userId] = Math.round((s.base + (extras * s.base) / baseSum) * 100) / 100;
-            allocated += result[s.userId];
-        });
-        // Push any rounding drift onto the largest share so the splits sum to the total exactly.
-        const target = Math.round((baseSum + extras) * 100) / 100;
-        const drift = Math.round((target - allocated) * 100) / 100;
-        if (drift !== 0) {
-            const largest = active.reduce((a, b) => (b.base > a.base ? b : a));
-            result[largest.userId] = Math.round((result[largest.userId] + drift) * 100) / 100;
-        }
-        return result;
-    }, [form.splits, baseSum, extras]);
+    const customAmounts = useMemo(() => allocateCustomShares(form.splits, extras), [form.splits, extras]);
 
     const members = useMemo(() => {
         return [
@@ -74,18 +58,7 @@ export default function ExpenseSplitPanel({ trip, currentUserId, onUpdate }: Exp
     }, [members]);
 
     function recalculateSplits(total: number, splits: typeof form.splits) {
-        const included = splits.filter(s => s.included).length;
-        if (included === 0) return splits.map(s => ({ ...s, amount: 0 }));
-        const totalCents = Math.round(total * 100);
-        const baseCents = Math.floor(totalCents / included);
-        // Spread leftover cents one each across the first few people so the shares sum exactly to the total.
-        let leftover = totalCents - baseCents * included;
-        return splits.map(s => {
-            if (!s.included) return { ...s, amount: 0 };
-            const cents = baseCents + (leftover > 0 ? 1 : 0);
-            if (leftover > 0) leftover--;
-            return { ...s, amount: cents / 100 };
-        });
+        return splitEvenly(total, splits);
     }
 
     // Stored names must never be the "You" label, since other viewers would read it as themselves.
@@ -225,38 +198,7 @@ export default function ExpenseSplitPanel({ trip, currentUserId, onUpdate }: Exp
 
     // Balance between two people = what their shares say they owe each other (netted)
     // minus the payments that have actually moved between them.
-    const debts = useMemo(() => {
-        // owes[a][b] = amount a owes b (can go negative once payments exceed shares)
-        const owes: Record<string, Record<string, number>> = {};
-        const add = (a: string, b: string, amt: number) => {
-            if (!owes[a]) owes[a] = {};
-            owes[a][b] = (owes[a][b] ?? 0) + amt;
-        };
-
-        for (const expense of trip.expenses) {
-            const payerId = expense.paidBy.userId;
-            for (const split of expense.splits) {
-                if (split.userId !== payerId) add(split.userId, payerId, split.amount);
-            }
-        }
-        for (const payment of trip.payments ?? []) {
-            add(payment.fromUserId, payment.toUserId, -payment.amount);
-        }
-
-        const result: { fromId: string; fromName: string; toId: string; toName: string; amount: number }[] = [];
-        const visited = new Set<string>();
-        for (const a of Object.keys(owes)) {
-            for (const b of Object.keys(owes[a])) {
-                const key = [a, b].sort().join('-');
-                if (visited.has(key)) continue;
-                visited.add(key);
-                const net = Math.round(((owes[a]?.[b] ?? 0) - (owes[b]?.[a] ?? 0)) * 100) / 100;
-                if (net >= 0.01) result.push({ fromId: a, fromName: nameOf(a), toId: b, toName: nameOf(b), amount: net });
-                else if (net <= -0.01) result.push({ fromId: b, fromName: nameOf(b), toId: a, toName: nameOf(a), amount: -net });
-            }
-        }
-        return result;
-    }, [trip.expenses, trip.payments, nameOf]);
+    const debts = useMemo(() => computeDebts(trip.expenses, trip.payments, nameOf), [trip.expenses, trip.payments, nameOf]);
 
     const sortedPayments = useMemo(
         () => [...(trip.payments ?? [])].sort((x, y) => new Date(y.createdAt).getTime() - new Date(x.createdAt).getTime()),

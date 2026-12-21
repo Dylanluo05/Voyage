@@ -1,19 +1,7 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { isNative, closeExternal } from '../utils/native';
-
-/** `voyage://open?path=%2Ftrips%2F123%3Fx%3D1` -> `/trips/123?x=1`, or null if it isn't a safe in-app path. */
-function pathFromAppUrl(raw: string): string | null {
-  try {
-    const url = new URL(raw);
-    if (url.protocol !== 'voyage:') return null;
-    const path = url.searchParams.get('path');
-    // Internal paths only: must start with a single slash (no "//host" or "/\host" tricks).
-    return path && /^\/(?![/\\])/.test(path) ? path : null;
-  } catch {
-    return null;
-  }
-}
+import { pathFromAppUrl } from '../utils/deepLink';
 
 /**
  * Handles `voyage://` links in the native app: Spotify and Stripe send the user back this way after

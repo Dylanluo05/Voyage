@@ -1,4 +1,5 @@
 import { apiFetch, API_URL, getToken, ApiError } from './client';
+import { saveOrShareFile } from '../utils/files';
 import type { Trip, NewTripInput, NewItemInput, ReorderInput, SpotifySearchResult, LogPhoto, HotelBooking, FlightBooking, Expense, AuthResponse } from '../types';
 
 export async function downloadTripCalendar(tripId: string): Promise<void> {
@@ -13,15 +14,7 @@ export async function downloadTripCalendar(tripId: string): Promise<void> {
   const match = res.headers.get('Content-Disposition')?.match(/filename="(.+)"/);
   const filename = match?.[1] ?? 'trip.ics';
 
-  const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  await saveOrShareFile(await res.blob(), filename);
 }
 
 export function updateDayAnchor(

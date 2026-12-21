@@ -8451,10 +8451,12 @@ main:has(> .au) { max-width: 1240px; padding-top: clamp(1rem, 3vw, 2rem); }
 /* Kept at the end of the file so these win over same-specificity rules above. */
 /* ── Touch polish (any touch device, web or native) ──────────── */
 @media (pointer: coarse) {
-  /* iOS zooms the page on focus of any input under 16px. */
+  /* iOS zooms the page on focus of any input under 16px. !important because many component rules
+     (e.g. `.au-main .form input { font-size: 1rem }`, and 1rem is 15px here) are more specific than this
+     and would otherwise win, leaving those fields at 15px. */
   input,
   select,
-  textarea { font-size: 16px; }
+  textarea { font-size: 16px !important; }
 
   /* Drag handles: a real tap target, and no page-scroll takeover once a drag starts. */
   .drag-handle {
