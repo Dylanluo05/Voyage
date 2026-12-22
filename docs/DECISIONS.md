@@ -42,6 +42,7 @@ Sources: `PROGRESS.md` (history), `docs/archive/` (older history), git log. Date
 | D-029 | Links meant for other people use the public site URL | Mobile |
 | D-030 | Testing: real DB, fake externals, CI as the gate, tests move with code | Testing |
 | D-031 | Context system: small always-loaded docs, rest on demand | Process |
+| D-032 | Saved places: turn TikTok/Instagram saves into plans | Product |
 
 ## Data and security
 
@@ -193,3 +194,10 @@ phone-sized project against a throwaway stack. A change to application code must
 ### D-031 Context system: small always-loaded docs, the rest on demand
 *2026-12-21.* `CLAUDE.md` (lean) + `docs/STATUS.md` (rewritten each session) are always loaded; architecture, decisions, design, mobile and testing docs are read only when relevant; history lives in
 `PROGRESS.md` (recent) and `docs/archive/` (old). Size budgets are enforced by `backend/src/test/docs.test.ts`. End each work session with `/wrap-up`.
+
+## Product
+
+### D-032 Saved places: turn TikTok/Instagram saves into plans
+*2026-12-21, first phase built.* The goal is getting people to go, not collecting links. AI suggests the place and the user confirms, because captions can only be read
+unofficially and often won't name it. Saves are private; outings are one-day trips outside the trip limit; link reading has its own allowance, so saving doesn't use up trip chat.
+Nearby uses the device's location; only a rough area is stored, with consent, for the weekly email. Full spec: `docs/SAVED_PLACES.md`.

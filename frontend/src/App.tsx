@@ -23,6 +23,7 @@ const SubscriptionPage = lazy(() => import('./pages/SubscriptionPage'));
 const DiscoverPage = lazy(() => import('./pages/DiscoverPage'));
 const SidequestsPage = lazy(() => import('./pages/SidequestsPage'));
 const HowToPlayPage = lazy(() => import('./pages/HowToPlayPage'));
+const SavedPage = lazy(() => import('./pages/SavedPage'));
 const LeaderboardPage = lazy(() => import('./pages/LeaderboardPage'));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 const TermsPage = lazy(() => import('./pages/TermsPage'));
@@ -37,6 +38,7 @@ function routeFamily(pathname: string): string {
   if (pathname === '/') return 'home';
   if (pathname.startsWith('/trips')) return 'trips';
   if (pathname.startsWith('/sidequests') || pathname.startsWith('/claims')) return 'sidequests';
+  if (pathname.startsWith('/saved')) return 'saved';
   if (pathname.startsWith('/discover')) return 'discover';
   if (pathname.startsWith('/leaderboard') || pathname.startsWith('/how-to-play')) return 'play';
   if (pathname.startsWith('/profile')) return 'profile';
@@ -95,6 +97,18 @@ function Shell() {
                 <GoogleMapsProvider>
                   <main>
                     <TripDetailPage />
+                  </main>
+                </GoogleMapsProvider>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/saved"
+            element={
+              <ProtectedRoute>
+                <GoogleMapsProvider>
+                  <main>
+                    <SavedPage />
                   </main>
                 </GoogleMapsProvider>
               </ProtectedRoute>

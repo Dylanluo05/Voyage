@@ -34,6 +34,7 @@ Object.assign(process.env, {
   STRIPE_SECRET_KEY: '',
   STRIPE_WEBHOOK_SECRET: '',
   SENTRY_DSN: '',
+  LINK_READING_ENABLED: 'false', // never visit TikTok or Instagram from a test
 });
 
 // ── Fake Anthropic ───────────────────────────────────────────────────────────────────────────
@@ -44,6 +45,9 @@ interface Reply {
 
 /** Scripted replies keyed off the last user message, so a test controls what the "AI" says. */
 function scriptedReply(lastUser: string): Reply {
+  if (lastUser.includes('<caption>')) {
+    return { text: JSON.stringify([{ name: 'E2E Coffee', city: 'Tokyo', country: 'Japan' }, { name: 'E2E Ramen', city: 'Tokyo', country: null }]) };
+  }
   if (/replace day/i.test(lastUser)) {
     return {
       text: 'Planning that day.',

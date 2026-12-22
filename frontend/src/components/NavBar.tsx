@@ -67,6 +67,9 @@ export default function NavBar() {
               <NavLink to="/trips" className={({ isActive }) => isActive ? 'active' : ''}>
                 Trips
               </NavLink>
+              <NavLink to="/saved" className={({ isActive }) => isActive ? 'active' : ''}>
+                Saved
+              </NavLink>
 
               <div className="nav-dropdown" ref={sqRef}>
                 <button
@@ -170,6 +173,7 @@ export default function NavBar() {
           {user ? (
             <>
               <NavLink to="/trips" style={stagger()}>Trips</NavLink>
+              <NavLink to="/saved" style={stagger()}>Saved</NavLink>
               <div className="nav-mobile-section-label" style={stagger()}>Sidequests</div>
               <NavLink to="/sidequests" style={stagger()}>Sidequests</NavLink>
               <NavLink to="/leaderboard" style={stagger()}>Leaderboard</NavLink>

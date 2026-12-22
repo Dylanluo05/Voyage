@@ -27,12 +27,16 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Profile information:</strong> anything you optionally add, such as a bio,
-          avatar image, or a travel wishlist.
+          avatar image.
         </li>
         <li>
           <strong>Trip content:</strong> trips, itinerary items, notes, locations and
           coordinates, dates, budgets, expenses, hotel and flight details you enter, playlists,
           and photos you upload to a trip log.
+        </li>
+        <li>
+          <strong>Saved places:</strong> places you save, your notes, and the links to the TikTok or
+          Instagram posts you saved them from. These are private to you.
         </li>
         <li>
           <strong>Photos:</strong> images you upload are sent directly from your browser to our
@@ -53,7 +57,8 @@ export default function PrivacyPage() {
         <li>
           <strong>Content sent to AI:</strong> messages you send to the in-app trip-planning
           assistant (along with a summary of the trip you are chatting about), booking
-          confirmation text you paste into the hotel and flight importer, music "vibe" keywords,
+          confirmation text you paste into the hotel and flight importer, captions of the TikTok or
+          Instagram posts you ask us to read, music "vibe" keywords,
           and the photos you submit to verify a sidequest. These are sent to our AI provider,
           Anthropic, to generate a response. Pasted confirmations may contain names and booking
           numbers, so only paste what you are comfortable sharing.
@@ -92,6 +97,7 @@ export default function PrivacyPage() {
         <li><strong>Anthropic</strong> — processes the content described under "Content sent to AI" above. Under Anthropic's commercial terms, this content is not used to train its models.</li>
         <li><strong>Stripe</strong> — processes payments for paid plans.</li>
         <li><strong>Cloudinary</strong> — hosts photos you upload.</li>
+        <li><strong>TikTok and Instagram</strong> — when you save a link, our server reads the public post page without saying who you are. If you play a post inside Voyage, your browser loads their player, which can see your IP address and set its own cookies.</li>
         <li><strong>Spotify</strong> — if you choose to export a trip playlist, we use a temporary authorization to create it in your own Spotify account.</li>
         <li><strong>Plausible Analytics</strong> — a privacy-focused analytics service that counts page views and a few key actions (such as signing up or starting checkout). It uses no cookies, does not track you across sites, and does not collect personal data such as your name or email.</li>
         <li><strong>Sentry</strong> — receives automated error and performance reports, which may include your IP address, browser details, and technical context about what you were doing when an error occurred.</li>

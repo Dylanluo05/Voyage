@@ -22,6 +22,7 @@ describe('pricing page copy matches the real plan limits', () => {
     it(`${plan}: promises ${cfg.aiRequestsPerDay} AI requests a day and ${cfg.maxTrips === -1 ? 'unlimited' : cfg.maxTrips} trips`, () => {
       const block = featuresOf(plan);
       expect(block).toContain(`${cfg.aiRequestsPerDay} AI requests / day`);
+      expect(block).toContain(`${cfg.linkReadsPerDay} link reads / day`);
       expect(block).toContain(cfg.maxTrips === -1 ? 'Unlimited trips' : `'${cfg.maxTrips} trips'`);
     });
   }

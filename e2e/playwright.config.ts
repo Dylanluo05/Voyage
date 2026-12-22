@@ -24,7 +24,7 @@ export default defineConfig({
   projects: [
     { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /mobile\.spec\.ts/ },
     // A phone-sized, touch-enabled Chromium (the same engine the Android WebView uses).
-    { name: 'mobile-chromium', use: { ...devices['Pixel 7'] }, testMatch: /(mobile|auth|trips)\.spec\.ts/ },
+    { name: 'mobile-chromium', use: { ...devices['Pixel 7'] }, testMatch: /(mobile|auth|trips|saved)\.spec\.ts/ },
   ],
   webServer: [
     {

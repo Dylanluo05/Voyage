@@ -15,6 +15,7 @@ import spotifyRouter from './routes/spotify';
 import transitRouter from './routes/transit';
 import reportsRouter from './routes/reports';
 import adminRouter from './routes/admin';
+import savedPlacesRouter from './routes/savedPlaces';
 import { errorHandler } from './middleware/error';
 import { stripeWebhook } from './controllers/billingController';
 
@@ -76,6 +77,7 @@ export function createApp(options: AppOptions = {}): express.Express {
   app.use('/api/transit', apiLimiter, transitRouter);
   app.use('/api/reports', apiLimiter, reportsRouter);
   app.use('/api/admin', apiLimiter, adminRouter);
+  app.use('/api/saved-places', apiLimiter, savedPlacesRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Not found' });

@@ -43,12 +43,8 @@ export default function ProfilePage() {
 
     // Profile edit state
     const [editingBio, setEditingBio] = useState(false);
-    const [editingWishlist, setEditingWishlist] = useState(false);
     const [editBio, setEditBio] = useState('');
-    const [editWishlist, setEditWishlist] = useState<string[]>([]);
-    const [newWishlistItem, setNewWishlistItem] = useState('');
     const [savingBio, setSavingBio] = useState(false);
-    const [savingWishlist, setSavingWishlist] = useState(false);
     const [uploadingAvatar, setUploadingAvatar] = useState(false);
     const avatarInputRef = useRef<HTMLInputElement>(null);
 
@@ -64,7 +60,6 @@ export default function ProfilePage() {
             const p = await getProfile();
             setProfile(p);
             setEditBio(p.bio ?? '');
-            setEditWishlist(p.wishlist ?? []);
         } catch {
             // silently fail
         }
@@ -96,19 +91,6 @@ export default function ProfilePage() {
         }
     };
 
-    const handleSaveWishlist = async () => {
-        try {
-            setSavingWishlist(true);
-            const updated = await updateProfile({ wishlist: editWishlist });
-            setProfile(updated);
-            setEditingWishlist(false);
-        } catch {
-            // silently fail
-        } finally {
-            setSavingWishlist(false);
-        }
-    };
-
     const handleDeleteAccount = async () => {
         setDeleteError(null);
         setDeleting(true);
@@ -121,13 +103,6 @@ export default function ProfilePage() {
         } finally {
             setDeleting(false);
         }
-    };
-
-    const addWishlistItem = () => {
-        const item = newWishlistItem.trim();
-        if (!item || editWishlist.includes(item)) return;
-        setEditWishlist(prev => [...prev, item]);
-        setNewWishlistItem('');
     };
 
     useEffect(() => { loadUserProfile(); }, []);
@@ -294,50 +269,13 @@ export default function ProfilePage() {
                         )}
                     </section>
 
-                    {/* Wishlist */}
-                    <Reveal as="section" className="pf-section pf-wish" variant="up">
+                    {/* Saved places (replaced the old text wishlist) */}
+                    <section className="pf-section pf-wish">
                         <div className="qb-section-head">
-                            <h2>Travel wishlist</h2>
-                            <button type="button" className="pf-link" onClick={() => { setEditWishlist(profile.wishlist ?? []); setEditingWishlist(e => !e); }}>
-                                <Icon name={editingWishlist ? 'close' : 'pencil'} size={14} /> {editingWishlist ? 'Cancel' : 'Edit'}
-                            </button>
+                            <h2>Places you want to go</h2>
+                            <Link to="/saved" className="pf-link">Open Saved <Icon name="arrowRight" size={14} /></Link>
                         </div>
-
-                        <ul className="pf-chips">
-                            {(editingWishlist ? editWishlist : profile.wishlist).map((place, i) => (
-                                <li key={place + i} className="pf-chip">
-                                    <Icon name="pin" size={15} /> {place}
-                                    {editingWishlist && (
-                                        <button type="button" aria-label={`Remove ${place}`} onClick={() => setEditWishlist(prev => prev.filter((_, idx) => idx !== i))}>
-                                            <Icon name="close" size={12} />
-                                        </button>
-                                    )}
-                                </li>
-                            ))}
-                            {!editingWishlist && profile.wishlist.length === 0 && (
-                                <li className="pf-chips-empty">No destinations yet. Where do you want to go?</li>
-                            )}
-                        </ul>
-
-                        {editingWishlist && (
-                            <div className="pf-wish-add">
-                                <div className="qb-search">
-                                    <Icon name="search" size={16} />
-                                    <input
-                                        placeholder="Add a destination"
-                                        value={newWishlistItem}
-                                        onChange={e => setNewWishlistItem(e.target.value)}
-                                        onKeyDown={e => e.key === 'Enter' && addWishlistItem()}
-                                        autoFocus
-                                    />
-                                    <button type="button" onClick={addWishlistItem} disabled={!newWishlistItem.trim()}>Add</button>
-                                </div>
-                                <button type="button" className="pf-btn" disabled={savingWishlist} onClick={handleSaveWishlist}>
-                                    {savingWishlist ? 'Saving…' : 'Save wishlist'}
-                                </button>
-                            </div>
-                        )}
-                    </Reveal>
+                    </section>
 
                     {/* Danger zone */}
                     <section className="pf-section pf-danger-zone">

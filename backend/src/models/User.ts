@@ -28,6 +28,8 @@ export interface UserDoc extends Document {
   xp: number;
   sidequestHistory: SidequestHistoryData[];
   aiUsage: AiUsage;
+  /** Daily count of post links read for Saved places; separate from the AI allowance. */
+  linkReads?: { count: number; resetAt: Date };
   comparePassword(plain: string): Promise<boolean>;
 }
 
@@ -102,6 +104,10 @@ const userSchema = new Schema<UserDoc>(
       plan: { type: String, enum: ['free', 'explorer', 'pro', 'globetrotter'], default: 'free' },
       stripeCustomerId: { type: String },
       stripeSubscriptionId: { type: String },
+    },
+    linkReads: {
+      type: new Schema({ count: { type: Number, default: 0 }, resetAt: { type: Date, required: true } }, { _id: false }),
+      default: undefined,
     },
   },
   { timestamps: true }

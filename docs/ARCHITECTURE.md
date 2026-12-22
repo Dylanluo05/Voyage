@@ -19,8 +19,8 @@ Three npm projects, no root `package.json`: `backend/` (port 4000), `frontend/` 
 - **App assembly.** `app.ts` exports `createApp({ disableRateLimit?, quiet? })`: helmet, CORS (`env.clientOrigins`), logging, the Stripe webhook with `express.raw()` **before** `express.json({limit:'1mb'})`, rate limiters
   (auth: 20 per 15 min per IP, `/me` exempt; rest: 300), routers, JSON 404, `errorHandler`. `index.ts` only connects Mongo and listens. `instrument.ts` (Sentry) is imported first.
 - **Routes → controllers** (`routes/*.ts`, `controllers/*.ts`): `auth`, `trips` (largest: items, groups, reorder, reactions, collaborators, budget, hotels, flights, expenses, payments, log, playlist, share, calendar, SSE, chat, import),
-  `public` (share view + guest photos), `users`, `billing`, `photos`, `public-sidequests`, `spotify`, `transit`, `reports`, `admin`.
-- **Models** (`models/`): `Trip` (aggregate, D-001), `User` (profile, `aiUsage`, `xp`, `badges`, `sidequestHistory`, `emailVerified`), `PublicSidequest` (claims, completions, reviewRequests, comments, event), `EmailOtp`, `PasswordReset`, `Report`, `AiCostLog`.
+  `public` (share view + guest photos), `users`, `billing`, `photos`, `public-sidequests`, `spotify`, `transit`, `reports`, `admin`, `saved-places`.
+- **Models** (`models/`): `Trip` (aggregate, D-001), `User` (profile, `aiUsage`, `xp`, `badges`, `sidequestHistory`, `emailVerified`), `PublicSidequest` (claims, completions, reviewRequests, comments, event), `SavedPlace` (D-032), `EmailOtp`, `PasswordReset`, `Report`, `AiCostLog`.
 - **Libs** (`lib/`): `aiQuota` (D-006), `aiCost`, `vibeInterpreter`, `tripEvents` + `sseTokens` (D-005), `spotify`, `mailer`, `calendar` (.ics), `mta` (+ `data/mtaStations.json`), `appLinks` (web/deep-link return URLs), `interests`, `sidequestView` (privacy filter, D-009),
   `urls` (https and Cloudinary-only validators), `otp`, `passwordReset`, `pendingInvites`, `accountDeletion`, `stripe`.
 - **Errors.** Throw `HttpError(status, msg)` or let `ZodError`/Mongoose `CastError`/`ValidationError` propagate; `middleware/error.ts` maps them (400/…); anything else is a 500 with the message hidden in production and reported to Sentry. Validate request bodies with zod, **before** spending AI quota.
@@ -37,6 +37,10 @@ Mongoose `post('save')` on `Trip` → `notifyTripUpdate(tripId)` → every open 
 ### AI
 `tripChat` streams text and executes tools server-side (`add_itinerary_items` ≤3, `replace_day` ≤12 and clears that day's groups, `add_photos`), clamps days into the trip, keeps only valid `HH:mm`, then asks the model for a short confirmation.
 `importController` turns pasted hotel/flight emails into JSON. `completePublicSidequest` sends the proof photo URL to Haiku vision. Every one calls `checkAndIncrementQuota` and `recordAiCost`.
+
+### Saved places
+`lib/socialLinks` parses a pasted link and reads the public post page (allow-listed hosts, re-checked on every redirect); `lib/placeExtractor` asks Haiku for place names; the browser matches them on Google Places (`utils/placeLookup.ts`) and the user confirms.
+One save per place per user (`dedupeKey`, unique index), with any number of source posts. `tryUseLinkRead` is a daily allowance separate from the AI quota. `LINK_READING_ENABLED=false` turns page reading off.
 
 ### Billing
 Plans live in `User.aiUsage.plan`; set only by the Stripe webhook. `createCheckoutSession`/`createPortalSession` accept `native: true` and use `httpsReturnUrl` (→ `/app-return`). D-010, D-026.

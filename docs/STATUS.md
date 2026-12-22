@@ -7,11 +7,12 @@ Last updated: **2026-12-21**.
 
 - `main` is the deployed branch (Vercel frontend, Render API). On 2026-12-21 the Capacitor mobile app work, the full test suite and the audit fixes were merged into it.
 - All branches other than `main` are finished or stale: `individual-budgets` and `college-sidequests` were already in `main` under different commits (don't merge them: `individual-budgets` would delete ~16k lines).
-- Tests: backend 503, frontend 327, e2e 139, all passing. Run `scripts/test-all.sh`. CI: `.github/workflows/ci.yml`.
+- Tests: on `main` backend 503, frontend 327, e2e 139; on `feature/saved-places` 597, 346, 145. All passing. Run `scripts/test-all.sh`. CI: `.github/workflows/ci.yml`.
 
 ## In flight / just finished
 
 - Mobile app (Capacitor): built, tested by automation, **not yet run on a device or simulator**, not in the stores. See `docs/MOBILE.md`.
+- Saved places (TikTok/Instagram saves → plans): **phase 1 built and pushed on `feature/saved-places`, not merged or deployed**. See `docs/SAVED_PLACES.md`. At deploy: run `trialPostLinks` on Render with ~30 real links, then `migrateWishlist --write`. Next: phase 2 (plans and outings).
 - Context system (this folder's docs) set up 2026-12-21; use and maintain it (see CLAUDE.md).
 
 ## Do next (suggested, in order)

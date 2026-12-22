@@ -86,6 +86,7 @@ import {
   PaperPlaneTilt,
   WarningCircle,
   ShieldWarning,
+  BookmarkSimple,
 } from '@phosphor-icons/react';
 import type { ReactNode } from 'react';
 
@@ -179,6 +180,7 @@ export const icons = {
   comment: ChatText,
   warning: WarningCircle,
   shieldWarning: ShieldWarning,
+  bookmark: BookmarkSimple,
 } satisfies Record<string, PhosphorIcon>;
 
 export type IconName = keyof typeof icons;

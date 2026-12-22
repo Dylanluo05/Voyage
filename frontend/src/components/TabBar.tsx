@@ -12,9 +12,9 @@ interface Tab {
 
 const TABS: Tab[] = [
   { to: '/trips', label: 'Trips', icon: 'suitcase' },
-  { to: '/sidequests', label: 'Quests', icon: 'cards', also: ['/claims', '/how-to-play'] },
+  { to: '/saved', label: 'Saved', icon: 'bookmark' },
+  { to: '/sidequests', label: 'Quests', icon: 'cards', also: ['/claims', '/how-to-play', '/leaderboard'] },
   { to: '/discover', label: 'Discover', icon: 'compass' },
-  { to: '/leaderboard', label: 'Ranks', icon: 'trophy' },
   { to: '/profile', label: 'Profile', icon: 'user', also: ['/subscription'] },
 ];
 

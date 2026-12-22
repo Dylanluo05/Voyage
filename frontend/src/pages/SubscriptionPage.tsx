@@ -12,6 +12,7 @@ const TIER_FEATURES: Record<Plan, string[]> = {
   free: [
     '3 trips',
     '5 AI requests / day',
+    '10 link reads / day for Saved',
     'AI trip chat & itinerary planning',
     'Drag-and-drop itinerary builder',
     'Flight & hotel tracking',
@@ -22,6 +23,7 @@ const TIER_FEATURES: Record<Plan, string[]> = {
   explorer: [
     '15 trips',
     '30 AI requests / day',
+    '30 link reads / day for Saved',
     'Everything in Free',
     'Trip playlist (Spotify export)',
     'AI photo suggestions',
@@ -31,6 +33,7 @@ const TIER_FEATURES: Record<Plan, string[]> = {
   pro: [
     'Unlimited trips',
     '100 AI requests / day',
+    '100 link reads / day for Saved',
     'Everything in Explorer',
     'AI day planning & regeneration',
     'Trip log & memory',
@@ -39,6 +42,7 @@ const TIER_FEATURES: Record<Plan, string[]> = {
   globetrotter: [
     'Unlimited trips',
     '500 AI requests / day',
+    '200 link reads / day for Saved',
     'Everything in Pro',
     'Priority support',
   ],

@@ -328,6 +328,9 @@ export default function SidequestsPage() {
             <Link to="/how-to-play" className="qb-textlink">
               How to play <Icon name="arrowRight" size={14} />
             </Link>
+            <Link to="/leaderboard" className="qb-textlink">
+              Leaderboard <Icon name="trophy" size={14} />
+            </Link>
           </div>
 
           {user && (

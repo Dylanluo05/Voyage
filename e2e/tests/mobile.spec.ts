@@ -12,7 +12,7 @@ test.describe('phone layout', () => {
 
     const tabs = page.getByRole('navigation', { name: 'Primary' });
     await expect(tabs).toBeVisible();
-    await expect(tabs.getByRole('link')).toHaveText(['Trips', 'Quests', 'Discover', 'Ranks', 'Profile']);
+    await expect(tabs.getByRole('link')).toHaveText(['Trips', 'Saved', 'Quests', 'Discover', 'Profile']);
     await expect(tabs.getByRole('link', { name: 'Trips' })).toHaveAttribute('aria-current', 'page');
 
     await tabs.getByRole('link', { name: 'Quests' }).click();
@@ -80,7 +80,7 @@ test.describe('nothing overflows the screen', () => {
     });
   }
 
-  for (const path of ['/trips', '/sidequests', '/leaderboard', '/profile', '/subscription']) {
+  for (const path of ['/trips', '/saved', '/sidequests', '/leaderboard', '/profile', '/subscription']) {
     test(`${path} (signed in) has no sideways scroll`, async ({ page, api }) => {
       const user = await api.register();
       await signInAs(page, user);

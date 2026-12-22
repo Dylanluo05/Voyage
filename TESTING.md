@@ -3,7 +3,7 @@
 How Voyage is tested, how to run it, what is covered, what is not, and a running record of what we have
 found and changed. **This file is maintained alongside the code**: see [Keeping tests in sync](#keeping-tests-in-sync).
 
-Last full run: **2026-12-21** — backend 526 passed, frontend 327 passed, e2e 139 passed (992 total), 0 failing.
+Last full run: **2026-12-21** — backend 597 passed, frontend 346 passed, e2e 145 passed (1088 total), 0 failing.
 
 ---
 
@@ -17,7 +17,7 @@ Last full run: **2026-12-21** — backend 526 passed, frontend 327 passed, e2e 1
 | **End-to-end** | Playwright (Chromium) | `e2e/tests/*.spec.ts` | Real browser ↔ real frontend ↔ real API ↔ real DB, desktop **and** phone-sized | 139 (85 desktop, 54 mobile) | ~50 s |
 | **Drift guards** | Vitest | `backend/src/test/parity.test.ts`, `docs.test.ts`, `backend/src/lib/interests.test.ts` | Things that must stay in sync across files/packages do: plan copy vs limits, native config, interest keys, and the docs' size budgets and cross-references | 43 | instant |
 
-Counts: backend 526 tests / 30 files · frontend 327 / 26 files · e2e 139 / 10 files.
+Counts: backend 597 tests / 33 files · frontend 346 / 28 files · e2e 145 / 11 files.
 Backend statement coverage ≈ 96 %. Frontend statement coverage is ≈ 18 % overall *by design*: the logic-heavy
 code (utils, hooks, auth context, API client) is covered in depth, while the very large page components
 (`TripDetailPage` 1,268 lines, `SidequestsPage`, …) are exercised by the e2e layer instead of unit tests.
@@ -160,6 +160,10 @@ How it is enforced:
 | **Mobile app** (native wrappers, deep links, status bar, camera, location, tab bar, layout) | `lib/appLinks.test.ts`, `parity.test.ts` (native config), `security.test.ts` (native CORS origins) | `utils/native`, `camera`, `location`, `deepLink`, `NativeLinkHandler`, `TabBar`, `AppReturnPage`, `useTheme`, `frontend/scripts/check-native-env.test.mjs` | `mobile.spec.ts`, `account.spec.ts` (deep link), `collaboration.spec.ts` |
 | Every page renders without throwing | — | — | `pages.spec.ts` |
 
+### Saved places
+Links, redirects, captions: `backend/src/lib/socialLinks.test.ts` · AI output: `placeExtractor.test.ts` · API, privacy, allowance, dedupe, wishlist copy: `backend/src/routes/savedPlaces.test.ts` ·
+page: `frontend/src/pages/SavedPage.test.tsx`, `utils/placeLookup.test.ts` · journeys (desktop and phone): `e2e/tests/saved.spec.ts`. Not automated: real TikTok/Instagram pages, real Google matches and photos, real AI output.
+
 ## 7. CI / CD
 
 `.github/workflows/ci.yml` runs on every pull request, every push to `main`, and on demand:
@@ -290,6 +294,10 @@ Newest first. Add an entry when the test setup changes or a round of testing fin
   `frontend/scripts/check-native-env.mjs`.
 - Mutation check run: with the SSE broadcast disabled, 5 integration and 3 e2e tests failed as they should.
 - Not done: nothing was committed; no device testing; WebKit/Firefox not run; branch protection not configured.
+
+### 2026-12-21 — Saved places, phase 1
+- Bug found by a new test before release: Instagram `/share/reel/X` links were read as a post by a user called "share".
+- Mutation check: removing the redirect host check, the daily limit and the owner filter each made tests fail.
 
 ## 12. Process adjustments (how we test, and what we changed about it)
 

@@ -23,7 +23,7 @@ the full story of how it got here (including dropped directions) is in `docs/arc
   (`voyage-intro-seen`), then the page. The intro curtain is portalled to `body` because the route-transition wrapper's `transform` breaks `position: fixed`.
 - Trip page: workspace with grouped tabs (Overview / Plan / Book / Money / People) and a left rail; the active section is read from the URL hash **at load only**. Panes are keep-alive except the map.
 - Quest board: image-led tiles; cover priority = viewer's own proof photo > creator's cover > a public completion photo > illustration (official) or suit art. No stock-photo guessing.
-- Phone (≤768px): bottom tab bar (Trips, Quests, Discover, Ranks, Profile) for signed-in users, hidden on landing, auth and share pages. Inputs are forced to 16px on touch devices (`!important`, or iOS zooms),
+- Phone (≤768px): bottom tab bar (Trips, Saved, Quests, Discover, Profile; the leaderboard is reached from Quests) for signed-in users, hidden on landing, auth and share pages. Inputs are forced to 16px on touch devices (`!important`, or iOS zooms),
   tap targets ≥ 44px, no sideways scroll; e2e tests check all three.
 - Lazy-load every page except Home; the 3D globe is its own chunk. Respect `prefers-reduced-motion` for new animation.
 

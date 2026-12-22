@@ -3,16 +3,17 @@ import { HttpError } from '../middleware/error';
 
 export interface TierConfig {
   aiRequestsPerDay: number;   // -1 = unlimited
+  linkReadsPerDay: number;    // TikTok/Instagram posts read for Saved places
   maxTrips: number;           // -1 = unlimited
   label: string;
   price: number;              // USD/month, 0 = free
 }
 
 export const TIER_CONFIG: Record<Plan, TierConfig> = {
-  free:         { aiRequestsPerDay: 5,   maxTrips: 3,  label: 'Free',         price: 0     },
-  explorer:     { aiRequestsPerDay: 30,  maxTrips: 15, label: 'Explorer',     price: 4.99  },
-  pro:          { aiRequestsPerDay: 100, maxTrips: -1, label: 'Pro',          price: 9.99  },
-  globetrotter: { aiRequestsPerDay: 500, maxTrips: -1, label: 'Globetrotter', price: 19.99 },
+  free:         { aiRequestsPerDay: 5,   linkReadsPerDay: 10,  maxTrips: 3,  label: 'Free',         price: 0     },
+  explorer:     { aiRequestsPerDay: 30,  linkReadsPerDay: 30,  maxTrips: 15, label: 'Explorer',     price: 4.99  },
+  pro:          { aiRequestsPerDay: 100, linkReadsPerDay: 100, maxTrips: -1, label: 'Pro',          price: 9.99  },
+  globetrotter: { aiRequestsPerDay: 500, linkReadsPerDay: 200, maxTrips: -1, label: 'Globetrotter', price: 19.99 },
 };
 
 function nextMidnightUTC(): Date {
@@ -65,6 +66,29 @@ export async function checkAndIncrementQuota(userId: string): Promise<{ remainin
 
   const remaining = aiRequestsPerDay === -1 ? -1 : aiRequestsPerDay - updated.aiUsage.count;
   return { remaining, resetAt: updated.aiUsage.resetAt };
+}
+
+/**
+ * Uses one of today's link reads (Saved places), or returns false when none are left. Kept apart from
+ * the AI allowance so that saving places never uses up someone's trip chat (D-032).
+ */
+export async function tryUseLinkRead(userId: string): Promise<boolean> {
+  const user = await User.findById(userId).select('aiUsage.plan email');
+  if (!user) throw new HttpError(401, 'User not found');
+  if (ADMIN_EMAILS.has(user.email)) return true;
+
+  const now = new Date();
+  await User.updateOne(
+    { _id: userId, $or: [{ linkReads: { $exists: false } }, { 'linkReads.resetAt': { $lte: now } }] },
+    { $set: { linkReads: { count: 0, resetAt: nextMidnightUTC() } } }
+  );
+  // Same pattern as checkAndIncrementQuota: the check and the increment are one operation.
+  const { linkReadsPerDay } = TIER_CONFIG[user.aiUsage?.plan ?? 'free'];
+  const used = await User.updateOne(
+    { _id: userId, 'linkReads.count': { $lt: linkReadsPerDay } },
+    { $inc: { 'linkReads.count': 1 } }
+  );
+  return used.modifiedCount === 1;
 }
 
 export async function checkTripQuota(userId: string): Promise<void> {

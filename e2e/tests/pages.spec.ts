@@ -1,7 +1,7 @@
 import { appReady, expect, signInAs, test } from './fixtures';
 
 const PUBLIC = ['/', '/login', '/register', '/forgot-password', '/discover', '/how-to-play', '/privacy', '/terms'];
-const SIGNED_IN = ['/trips', '/sidequests', '/leaderboard', '/profile', '/subscription'];
+const SIGNED_IN = ['/trips', '/saved', '/sidequests', '/leaderboard', '/profile', '/subscription'];
 
 // Our own code must not throw while rendering. (Failed requests to Google, Cloudinary and the like are
 // expected: the test network blocks them on purpose, and the app is meant to cope.)

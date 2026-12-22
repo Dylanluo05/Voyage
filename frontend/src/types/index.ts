@@ -273,6 +273,30 @@ export interface QuestPlace {
   lng: number;
 }
 
+/** The TikTok or Instagram post a place was saved from. */
+export interface SavedSource {
+  platform: 'tiktok' | 'instagram';
+  url: string;
+  postId?: string;
+}
+
+export interface PlaceDetails {
+  name: string;
+  address?: string;
+  lat?: number;
+  lng?: number;
+  googlePlaceId?: string;
+}
+
+/** A place someone wants to go. Without coordinates it is an idea that still needs a pin. */
+export interface SavedPlace extends PlaceDetails {
+  _id: string;
+  note?: string;
+  status: 'want' | 'been';
+  sources: SavedSource[];
+  createdAt: string;
+}
+
 export interface PublicSidequest {
   _id: string;
   title: string;

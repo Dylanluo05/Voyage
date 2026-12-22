@@ -58,5 +58,7 @@ export const env = {
   requireEmailOtp: process.env.REQUIRE_EMAIL_OTP === 'true',
   // Emails are stored lowercase on users, so compare lowercase.
   adminEmails: new Set((process.env.ADMIN_EMAILS ?? '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean)),
+  /** Off switch for reading captions from public TikTok/Instagram pages. Saving by hand keeps working. */
+  linkReadingEnabled: process.env.LINK_READING_ENABLED !== 'false',
   sentryDsn: process.env.SENTRY_DSN ?? '',
 };

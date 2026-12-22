@@ -23,6 +23,7 @@ The user names one; follow it until told to switch. If none is named, ask or inf
 | `docs/DECISIONS.md` | read its index first; open an entry before changing or working around something deliberate (D-NNN) |
 | `docs/DESIGN.md` | before any UI/copy/CSS change |
 | `docs/MOBILE.md` | anything touching Capacitor, deep links, native plugins, phone layout |
+| `docs/SAVED_PLACES.md` | before touching Saved (TikTok/Instagram links → plans): spec, what's built, what's next |
 | `TESTING.md` | before writing/fixing tests; has the feature→test map, bug log, checklists |
 | `PROGRESS.md` | recent history (newest first). Read the top, never the whole file. Older: `docs/archive/` |
 | `LAUNCH_CHECKLIST.md` | owner-only pre-launch tasks |
@@ -45,7 +46,7 @@ Three independent npm projects, no root `package.json`; run commands inside each
 
 ## Architecture in brief (full version: `docs/ARCHITECTURE.md`)
 
-- Three models hold nearly everything: `Trip` (one big aggregate with embedded items/groups/expenses/payments/…; a post-save hook pushes SSE), `User` (profile, `aiUsage` plan + daily counter, `xp`), `PublicSidequest` (quests, claims, completions, reviews).
+- `SavedPlace` (private saves from TikTok/Instagram links) is its own collection. Otherwise three models hold nearly everything: `Trip` (one big aggregate with embedded items/groups/expenses/payments/…; a post-save hook pushes SSE), `User` (profile, `aiUsage` plan + daily counter, `xp`), `PublicSidequest` (quests, claims, completions, reviews).
 - Auth: JWT bearer in `localStorage`. Trip access is a query filter (`owner` or `collaborators`); non-members get 404. Public data is built as allow-lists.
 - Live updates: SSE with one-time tokens, in memory, **single backend instance**. Mutate-and-`save()` to notify collaborators (`findOneAndUpdate` does not).
 - **Every AI call goes through `checkAndIncrementQuota()`**, after validating input. Errors: throw `HttpError(status, msg)` or let zod/Mongoose errors propagate.

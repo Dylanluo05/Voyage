@@ -13,7 +13,7 @@ describe('TabBar', () => {
     renderAt(<TabBar />, '/trips');
     const links = screen.getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')]);
     expect(links).toEqual([
-      ['Trips', '/trips'], ['Quests', '/sidequests'], ['Discover', '/discover'], ['Ranks', '/leaderboard'], ['Profile', '/profile'],
+      ['Trips', '/trips'], ['Saved', '/saved'], ['Quests', '/sidequests'], ['Discover', '/discover'], ['Profile', '/profile'],
     ]);
   });
 
@@ -39,6 +39,7 @@ describe('TabBar', () => {
   it.each([
     ['/claims', 'Quests'],
     ['/how-to-play', 'Quests'],
+    ['/leaderboard', 'Quests'],
     ['/subscription', 'Profile'],
   ])('lights up the right tab for the related page %s', (route, tab) => {
     auth.user = { id: 'u1' };
