@@ -91,6 +91,9 @@ export class Api {
   getTrip(u: User, tripId: string) {
     return this.call<{ items: Array<{ _id: string; title: string }>; title: string }>('get', `/api/trips/${tripId}`, u.token);
   }
+  savePlaces(u: User, places: Array<Record<string, unknown>>, link?: string) {
+    return this.call('post', '/api/saved-places', u.token, { places, link });
+  }
   publish(u: User, tripId: string) {
     return this.call('patch', `/api/trips/${tripId}/public`, u.token);
   }

@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { Types } from 'mongoose';
 import jwt from 'jsonwebtoken';
-import { Trip, ItineraryItemData, PendingCollaboratorData } from '../models/Trip';
+import { MAX_ITEMS_PER_TRIP, Trip, ItineraryItemData, PendingCollaboratorData } from '../models/Trip';
 import { User } from '../models/User';
 import { HttpError } from '../middleware/error';
 import { searchTracks, getSpotifyAuthUrl } from '../lib/spotify';
@@ -14,8 +14,8 @@ import { sendTripInviteEmail } from '../lib/mailer';
 import { buildTripIcs, sanitizeFilename } from '../lib/calendar';
 import { env } from '../config/env';
 import { httpsUrl, uploadedPhotoUrl } from '../lib/urls';
+import { tripLength } from '../lib/tripDates';
 
-const MAX_ITEMS_PER_TRIP = 500;
 const MAX_LOG_PHOTOS_PER_TRIP = 200;
 const MAX_PLAYLIST_TRACKS = 200;
 const MAX_PUBLIC_TRIPS = 100;
@@ -157,6 +157,11 @@ export async function updateTrip(req: Request, res: Response, next: NextFunction
 
     const { startDate: _s, endDate: _e, ...rest } = data; // eslint-disable-line @typescript-eslint/no-unused-vars
     trip.set({ ...rest, startDate, endDate });
+    // An outing is one day. Stretching it makes it a real trip, which needs room in the owner's plan.
+    if (trip.isOuting && tripLength(trip) > 1) {
+      await checkTripQuota(trip.owner.toString());
+      trip.isOuting = false;
+    }
     await trip.save();
     await trip.populate(COLLAB_POPULATE);
     res.json(trip);
@@ -558,6 +563,15 @@ export async function recommendByVibe(req: Request, res: Response, next: NextFun
 
 // ── Share ──────────────────────────────────────────────────────────────────
 
+const PUBLIC_ITEM_FIELDS = [
+  '_id', 'day', 'position', 'startTime', 'endTime', 'title', 'notes', 'location', 'imageUrl', 'cost', 'category', 'reactions', 'groupId',
+] as const;
+
+/** Items as anonymous viewers see them: not which member's save or social post an item came from (D-009, D-033). */
+function publicItems(items: ItineraryItemData[]) {
+  return items.map((item) => Object.fromEntries(PUBLIC_ITEM_FIELDS.filter((f) => item[f] !== undefined).map((f) => [f, item[f]])));
+}
+
 export async function getPublicTrip(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const trip = await Trip.findOne({ shareToken: req.params.token }).populate([
@@ -576,7 +590,7 @@ export async function getPublicTrip(req: Request, res: Response, next: NextFunct
       description: trip.description,
       startDate: trip.startDate,
       endDate: trip.endDate,
-      items: trip.items,
+      items: publicItems(trip.items),
       groups: trip.groups,
       owner: trip.owner,
       collaborators: trip.collaborators,
@@ -1085,7 +1099,7 @@ export async function listPublicTrips(req: Request, res: Response, next: NextFun
     const trips = await Trip.find({ isPublic: true, ...(safeDestination && { destination: new RegExp(safeDestination, 'i') }) }).select('title destination startDate endDate items owner shareToken')
       .sort({ updatedAt: -1 })
       .limit(MAX_PUBLIC_TRIPS);
-    res.json(trips);
+    res.json(trips.map((trip) => ({ ...trip.toJSON(), items: publicItems(trip.items) })));
   } catch (err) {
     next(err);
   }

@@ -55,6 +55,8 @@ export interface ItineraryItem {
   category?: ItemCategory;
   reactions?: Reaction[];
   groupId?: string;
+  /** The post it was saved from. Only trip members receive this. */
+  source?: SavedSource;
 }
 
 export interface CollaboratorUser {
@@ -136,6 +138,8 @@ export interface Trip {
   payments: Payment[];
   dayAnchors: DayAnchor[] | undefined;
   isPublic: boolean;
+  /** A one-day trip made from Saved; not counted in the trip limit. */
+  isOuting?: boolean;
 }
 
 export interface DayAnchor {
@@ -294,6 +298,8 @@ export interface SavedPlace extends PlaceDetails {
   note?: string;
   status: 'want' | 'been';
   sources: SavedSource[];
+  /** Trips and outings it is planned in, that the user can open. */
+  trips: { _id: string; title: string }[];
   createdAt: string;
 }
 

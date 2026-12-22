@@ -8585,6 +8585,26 @@ main:has(> .au) { max-width: 1240px; padding-top: clamp(1rem, 3vw, 2rem); }
 .sv-player-head button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--surface-3); color: var(--ink); }
 .sv-player iframe { width: 100%; height: min(660px, 68svh); border: 0; border-radius: var(--r-md); background: var(--surface-sunk); }
 .sv .sv-link { border: 0; line-height: 1.4; }
+.sv-ideas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem; margin: 2rem 0 0; padding: 0; list-style: none; }
+.sv-idea { display: flex; flex-direction: column; gap: 0.6rem; padding: 1.3rem 1.4rem; border-radius: var(--r-lg); background: var(--accent-wash); }
+.sv-idea h2 { margin: 0; font-size: 1.45rem; letter-spacing: -0.04em; overflow-wrap: anywhere; }
+.sv-idea p { margin: 0; color: var(--ink-soft); overflow-wrap: anywhere; }
+.sv-idea .sv-row { margin-top: auto; padding-top: 0.4rem; }
+.sv-plan { margin-top: 2rem; }
+.sv-plan h2 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.2rem); letter-spacing: -0.045em; overflow-wrap: anywhere; }
+.sv-plan h2:focus { outline: none; }
+.sv-plan .qb-seg { align-self: flex-start; }
+.sv-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; align-items: end; }
+.sv-field select { width: 100%; }
+.sv-day { display: flex; flex-direction: column; gap: 0.6rem; }
+.sv-day h3 { margin: 0.5rem 0 0; font-size: 1.1rem; letter-spacing: -0.02em; }
+.sv-stop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; padding: 0.7rem 0.9rem; border-radius: var(--r-md); background: var(--surface-sunk); }
+.sv-stop b { flex: 1 1 12rem; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.sv-stop-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.sv-stop-fields input, .sv-stop-fields select { width: auto; }
+.sv-found .sv-stop input { width: auto; height: auto; }
+.sv-body .sv-planned { color: var(--ink); }
+.sv-planned a { color: var(--accent-ink); font-weight: 600; }
 @media (max-width: 768px) {
   .sv-photo--none { aspect-ratio: 5 / 2; }
   .sv-bar input { flex: 1 1 100%; }

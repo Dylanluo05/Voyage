@@ -48,6 +48,9 @@ function scriptedReply(lastUser: string): Reply {
   if (lastUser.includes('<caption>')) {
     return { text: JSON.stringify([{ name: 'E2E Coffee', city: 'Tokyo', country: 'Japan' }, { name: 'E2E Ramen', city: 'Tokyo', country: null }]) };
   }
+  if (lastUser.includes('<places>')) {
+    return { text: JSON.stringify([{ place: 2, day: 1, startTime: '09:00', category: 'food' }, { place: 1, day: 1, startTime: '13:00' }]) };
+  }
   if (/replace day/i.test(lastUser)) {
     return {
       text: 'Planning that day.',

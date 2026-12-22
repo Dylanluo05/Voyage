@@ -101,15 +101,31 @@ export default function TripsPage() {
 
   const groups = useMemo(() => {
     const by: Record<TripStatus, Trip[]> = { ongoing: [], upcoming: [], past: [] };
-    trips.forEach((t) => by[tripStatus(t.startDate, t.endDate)].push(t));
+    trips.filter((t) => !t.isOuting).forEach((t) => by[tripStatus(t.startDate, t.endDate)].push(t));
     by.upcoming.sort((a, b) => utcDay(a.startDate) - utcDay(b.startDate));
     by.past.sort((a, b) => utcDay(b.startDate) - utcDay(a.startDate));
     return by;
   }, [trips]);
 
-  // The hero highlights whatever is happening now, otherwise the soonest upcoming trip.
-  const next = groups.ongoing[0] ?? groups.upcoming[0] ?? null;
-  const nextIsLive = !!next && groups.ongoing[0] === next;
+  // Upcoming outings soonest first, then past ones, latest first.
+  const outings = useMemo(() => {
+    const isPast = (t: Trip) => tripStatus(t.startDate, t.endDate) === 'past';
+    return trips
+      .filter((t) => t.isOuting)
+      .sort((a, b) => Number(isPast(a)) - Number(isPast(b)) || (utcDay(a.startDate) - utcDay(b.startDate)) * (isPast(a) ? -1 : 1));
+  }, [trips]);
+  const tripCount = trips.length - outings.length;
+  const countText = [
+    (tripCount > 0 || outings.length === 0) && `${tripCount} ${tripCount === 1 ? 'trip' : 'trips'}`,
+    outings.length > 0 && `${outings.length} ${outings.length === 1 ? 'outing' : 'outings'}`,
+  ].filter(Boolean).join(' and ');
+
+  // The hero highlights whatever is happening now, otherwise whatever comes soonest, outings included.
+  const soonest = (status: TripStatus) =>
+    trips.filter((t) => tripStatus(t.startDate, t.endDate) === status).sort((a, b) => utcDay(a.startDate) - utcDay(b.startDate))[0];
+  const live = soonest('ongoing');
+  const next = live ?? soonest('upcoming') ?? null;
+  const nextIsLive = !!live;
   const daysUntil = next ? Math.round((utcDay(next.startDate) - utcDay(new Date().toISOString())) / 86_400_000) : 0;
 
   return (
@@ -125,7 +141,7 @@ export default function TripsPage() {
               ? 'Loading your trips…'
               : trips.length === 0
                 ? 'Nothing planned yet. Start one and get the crew in.'
-                : `${trips.length} ${trips.length === 1 ? 'trip' : 'trips'}${groups.ongoing.length ? `, ${groups.ongoing.length} happening now` : ''}.`}
+                : `${countText}${groups.ongoing.length ? `, ${groups.ongoing.length} happening now` : ''}.`}
           </p>
           <div className="qb-cta">
             <button type="button" className={`qb-btn ${showForm ? 'qb-btn--outline' : 'qb-btn--solid'}`} onClick={() => setShowForm((f) => !f)}>
@@ -213,6 +229,27 @@ export default function TripsPage() {
             </Reveal>
           </section>
         ))}
+
+      {outings.length > 0 && (
+        <section className="tp-group" aria-labelledby="tp-outings">
+          <div className="qb-section-head">
+            <h2 id="tp-outings">Outings</h2>
+            <span>{outings.length} {outings.length === 1 ? 'day out' : 'days out'}</span>
+          </div>
+          <Reveal as="div" className="qb-mosaic" variant="up" stagger>
+            {(() => { const sizes = mosaicSizes(outings.length); return outings.map((t, i) => (
+              <TripTile
+                key={t._id}
+                trip={t}
+                href={`/trips/${t._id}`}
+                size={sizes[i]}
+                status={tripStatus(t.startDate, t.endDate)}
+                mine={{ isOwner: t.owner._id === user?.id, onDelete: () => onDelete(t._id) }}
+              />
+            )); })()}
+          </Reveal>
+        </section>
+      )}
     </div>
   );
 }

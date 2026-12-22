@@ -102,11 +102,24 @@ export async function checkTripQuota(userId: string): Promise<void> {
   if (maxTrips === -1) return;
 
   const { Trip } = await import('../models/Trip');
-  const count = await Trip.countDocuments({ owner: userId });
+  const count = await Trip.countDocuments({ owner: userId, isOuting: { $ne: true } });
   if (count >= maxTrips) {
     throw new HttpError(403,
       `Trip limit reached (${maxTrips} trips on the ${label} plan). Upgrade to create more trips.`
     );
+  }
+}
+
+export const MAX_OPEN_OUTINGS = 10;
+
+/** Outings don't count as trips on any plan, so this cap on upcoming ones is what stops abuse. */
+export async function checkOutingLimit(userId: string): Promise<void> {
+  const { Trip } = await import('../models/Trip');
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+  const open = await Trip.countDocuments({ owner: userId, isOuting: true, endDate: { $gte: today } });
+  if (open >= MAX_OPEN_OUTINGS) {
+    throw new HttpError(403, `You already have ${MAX_OPEN_OUTINGS} outings coming up. Go on one, or delete one, to plan another.`);
   }
 }
 

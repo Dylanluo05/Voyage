@@ -6,7 +6,7 @@ import { HttpError } from '../middleware/error';
 import { SavedPlace, type SavedSource } from '../models/SavedPlace';
 import { tryUseLinkRead } from '../lib/aiQuota';
 import { extractPlaces, type ExtractedPlace } from '../lib/placeExtractor';
-import { MAX_SAVED_PLACES, dedupeKey, savePlace } from '../lib/savedPlaces';
+import { MAX_SAVED_PLACES, dedupeKey, savePlace, savedPlaceViews } from '../lib/savedPlaces';
 import { parseSocialLink, readPost } from '../lib/socialLinks';
 
 function ownerId(req: Request): Types.ObjectId {
@@ -42,8 +42,8 @@ const extractSchema = z
 
 export async function listSavedPlaces(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const places = await SavedPlace.find({ userId: ownerId(req) }).select('-dedupeKey -userId').sort({ createdAt: -1, _id: -1 }).lean();
-    res.json(places);
+    const userId = ownerId(req);
+    res.json(await savedPlaceViews(userId, await SavedPlace.find({ userId }).sort({ createdAt: -1, _id: -1 })));
   } catch (err) {
     next(err);
   }
@@ -63,11 +63,10 @@ export async function createSavedPlaces(req: Request, res: Response, next: NextF
     let added = 0;
     for (const place of places) {
       const result = await savePlace(userId, place, source ?? undefined);
-      const { dedupeKey: _key, userId: _user, ...view } = result.place.toObject();
-      saved.push(view);
+      saved.push(result.place);
       if (result.created) added += 1;
     }
-    res.status(201).json({ places: saved, added, alreadySaved: saved.length - added });
+    res.status(201).json({ places: await savedPlaceViews(userId, saved), added, alreadySaved: saved.length - added });
   } catch (err) {
     next(err);
   }
@@ -90,8 +89,7 @@ export async function updateSavedPlace(req: Request, res: Response, next: NextFu
       if ((err as { code?: number }).code === 11000) throw new HttpError(409, 'You already saved that place');
       throw err;
     }
-    const { dedupeKey: _key, userId: _user, ...view } = doc.toObject();
-    res.json(view);
+    res.json((await savedPlaceViews(doc.userId, [doc]))[0]);
   } catch (err) {
     next(err);
   }

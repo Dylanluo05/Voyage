@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { SavedPlace, SavedSource } from '../../types';
 import { ApiError } from '../../api/client';
 import * as savedApi from '../../api/savedPlaces';
@@ -14,6 +15,9 @@ type Props = {
   onChange: (place: SavedPlace) => void;
   onRemove: (id: string) => void;
   onPlay: (source: SavedSource, title: string) => void;
+  onPlan: (place: SavedPlace) => void;
+  /** Shown when the user shared their location. */
+  distance?: string;
 };
 
 /** Fetches the photo only once the card is near the screen: each one is a paid Google lookup. */
@@ -42,7 +46,7 @@ function usePlacePhoto(placeId: string | undefined) {
   return { ref, photo, clear: () => setPhoto(null) };
 }
 
-export default function SavedCard({ place, onChange, onRemove, onPlay }: Props) {
+export default function SavedCard({ place, onChange, onRemove, onPlay, onPlan, distance }: Props) {
   const { ref, photo, clear } = usePlacePhoto(place.googlePlaceId);
   const [mode, setMode] = useState<'view' | 'note' | 'pin'>('view');
   const [note, setNote] = useState('');
@@ -97,8 +101,17 @@ export default function SavedCard({ place, onChange, onRemove, onPlay }: Props) 
       </div>
       <div className="sv-body">
         <h3>{place.name}</h3>
-        <p>{[place.address, !pinned && 'No map pin yet'].filter(Boolean).join(' · ')}</p>
+        <p>{[distance, place.address, !pinned && 'No map pin yet'].filter(Boolean).join(' · ')}</p>
         {mode !== 'note' && place.note && <p className="sv-note">{place.note}</p>}
+
+        {place.trips.length > 0 && (
+          <p className="sv-planned">
+            <Icon name="calendar" size={15} /> Planned in{' '}
+            {place.trips.map((t, i) => (
+              <span key={t._id}>{i > 0 && ', '}<Link to={`/trips/${t._id}`}>{t.title}</Link></span>
+            ))}
+          </p>
+        )}
 
         {mode === 'note' && (
           <div className="sv-field">
@@ -117,6 +130,9 @@ export default function SavedCard({ place, onChange, onRemove, onPlay }: Props) 
         <div className="sv-actions">
           {mode === 'view' ? (
             <>
+              <button type="button" className="sv-link" onClick={() => onPlan(place)} aria-label={`Plan ${place.name}`}>
+                Plan it
+              </button>
               {pinned ? (
                 <a className="sv-link" href={directionsLink({ lat: place.lat!, lng: place.lng! })} target="_blank" rel="noreferrer">
                   Directions

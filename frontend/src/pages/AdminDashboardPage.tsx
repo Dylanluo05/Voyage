@@ -11,6 +11,7 @@ const FEATURE_LABEL: Record<string, string> = {
   import: 'Booking text import',
   sidequest: 'Sidequest photo verification',
   places: 'Saved places from links',
+  plan: 'Plans from saved places',
 };
 
 function StatCard({ label, value, hint }: { label: string; value: string | number; hint?: string }) {

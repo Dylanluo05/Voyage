@@ -2,6 +2,8 @@ import { Schema, model, Document, Types } from 'mongoose';
 import { randomBytes } from 'crypto';
 import { notifyTripUpdate } from '../lib/tripEvents';
 
+export const MAX_ITEMS_PER_TRIP = 500;
+
 export interface LocationData {
   name?: string;
   address?: string;
@@ -44,6 +46,10 @@ export interface ItineraryItemData {
   category?: 'food' | 'activity' | 'attraction';
   reactions?: ReactionData[];
   groupId?: string;
+  /** The post this came from, when it was added from Saved. For trip members only, never on public pages. */
+  source?: { platform: 'tiktok' | 'instagram'; url: string };
+  /** The member's saved place it was made from; set by the server only. */
+  savedPlaceId?: Types.ObjectId;
 }
 
 export interface LogPhotoData {
@@ -93,6 +99,8 @@ export interface TripDoc extends Document {
   payments: PaymentData[];
   dayAnchors: DayAnchorData[];
   isPublic: boolean;
+  /** A one-day trip made from Saved. Not counted in the plan's trip limit. Set by the server only. */
+  isOuting: boolean;
 }
 
 export interface PendingCollaboratorData {
@@ -213,6 +221,11 @@ const itineraryItemSchema = new Schema<ItineraryItemData>(
     category: { type: String, enum: ['food', 'activity', 'attraction'] },
     reactions: { type: [reactionSchema], default: [] },
     groupId: { type: String },
+    source: {
+      type: new Schema({ platform: { type: String, enum: ['tiktok', 'instagram'] }, url: { type: String } }, { _id: false }),
+      default: undefined,
+    },
+    savedPlaceId: { type: Schema.Types.ObjectId, ref: 'SavedPlace' },
   },
   { _id: true, timestamps: false }
 );
@@ -380,6 +393,7 @@ const tripSchema = new Schema<TripDoc>(
     payments: { type: [paymentSchema], default: [] },
     dayAnchors: { type: [dayAnchorSchema], default: [] },
     isPublic: { type: Boolean, default: false },
+    isOuting: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

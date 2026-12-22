@@ -3,7 +3,7 @@
  * Fully opt-in via VITE_PLAUSIBLE_DOMAIN; unset, every call here is a no-op.
  * Never pass emails, names, or trip content as event properties.
  */
-type EventName = 'Signup' | 'Google Auth' | 'Trip Created' | 'Checkout Started';
+type EventName = 'Signup' | 'Google Auth' | 'Trip Created' | 'Saved Plan Created' | 'Checkout Started';
 
 declare global {
   interface Window {

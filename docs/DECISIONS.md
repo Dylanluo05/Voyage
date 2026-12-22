@@ -43,6 +43,7 @@ Sources: `PROGRESS.md` (history), `docs/archive/` (older history), git log. Date
 | D-030 | Testing: real DB, fake externals, CI as the gate, tests move with code | Testing |
 | D-031 | Context system: small always-loaded docs, rest on demand | Process |
 | D-032 | Saved places: turn TikTok/Instagram saves into plans | Product |
+| D-033 | Plans from Saved: outings, and what trip members see | Product |
 
 ## Data and security
 
@@ -201,3 +202,8 @@ phone-sized project against a throwaway stack. A change to application code must
 *2026-12-21, first phase built.* The goal is getting people to go, not collecting links. AI suggests the place and the user confirms, because captions can only be read
 unofficially and often won't name it. Saves are private; outings are one-day trips outside the trip limit; link reading has its own allowance, so saving doesn't use up trip chat.
 Nearby uses the device's location; only a rough area is stored, with consent, for the weekly email. Full spec: `docs/SAVED_PLACES.md`.
+
+### D-033 Plans from Saved: outings, and what trip members see
+*2026-12-21.* A one-day plan from Saved is a `Trip` with `isOuting`, set only by the server, outside the trip limit but capped at 10 upcoming. Stretching it past a day needs room in the owner's trip limit.
+Items keep the source post for members; the private note is never copied, and share pages and Discover omit the post and the save's id (`PUBLIC_ITEM_FIELDS`, D-009).
+"Planned in" is read from trips' `items.savedPlaceId`, not stored on the save, so deleting a trip or item can't leave it stale. Drafting never dead-ends: without AI it groups by distance.

@@ -36,7 +36,9 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Saved places:</strong> places you save, your notes, and the links to the TikTok or
-          Instagram posts you saved them from. These are private to you.
+          Instagram posts you saved them from. These are private to you. If you add one to a trip, the
+          people on that trip can see the place and its post, but not your note. "Near me" uses your
+          location on your device only; we don't receive it.
         </li>
         <li>
           <strong>Photos:</strong> images you upload are sent directly from your browser to our
@@ -58,7 +60,7 @@ export default function PrivacyPage() {
           <strong>Content sent to AI:</strong> messages you send to the in-app trip-planning
           assistant (along with a summary of the trip you are chatting about), booking
           confirmation text you paste into the hotel and flight importer, captions of the TikTok or
-          Instagram posts you ask us to read, music "vibe" keywords,
+          Instagram posts you ask us to read, names and addresses of saved places you ask us to plan, music "vibe" keywords,
           and the photos you submit to verify a sidequest. These are sent to our AI provider,
           Anthropic, to generate a response. Pasted confirmations may contain names and booking
           numbers, so only paste what you are comfortable sharing.

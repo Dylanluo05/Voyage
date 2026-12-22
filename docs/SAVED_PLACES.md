@@ -1,6 +1,6 @@
 # Saved places (spec)
 
-**Status: phase 1 (save and browse) built 2026-12-21 on `feature/saved-places`; phases 2 to 4 not started.** Read this before building any part of it; update it when a decision changes.
+**Status: phases 1 (save and browse) and 2 (plan) built 2026-12-21 on `feature/saved-places`; phases 3 and 4 not started.** Read this before building any part of it; update it when a decision changes.
 "Decided" = the owner chose it in the design interview. "Default" = Claude's proposal to fill a gap; fine to build, easy to change.
 
 ## Goal
@@ -108,11 +108,21 @@ If few do, lead with place search and pasted captions instead of promising autom
 
 - One save per place, holding several posts, instead of one save per post and place. A second post about the same place is added to it.
 - The first-save questions (weekly email, rough area) wait for phase 3, because there is no email to agree to yet.
-- "Near me", want/been filters and area grouping are not in the page yet; the filter matches name, address and note.
+- Want/been filters wait for phase 3; the filter matches name, address and note.
 - Voyage identifies itself honestly (`VoyageLinkPreview`) when reading a page. It never poses as a browser or another company's crawler.
 - Every card photo is a Google Places lookup, loaded only near the screen and cached in memory. Check the cost before launch.
 - Trial: `node dist/scripts/trialPostLinks.js links.txt` on Render. **Not run yet.**
 - Wishlist: `migrateWishlist` (dry run by default) must be run at deploy, because the Profile section is already gone.
+
+## Phase 2 as built: differences from the design
+
+- No `tripIds` on a save: "Planned in" is read from trips (D-033). A planned save is left out of suggestions, but can still be planned again from its card. **Phase 3 must decide** what happens when a planned trip passes and the save was never marked as been.
+- Routes: `POST /plan-draft` (saves nothing), `/plan` (creates the reviewed trip or outing), `/add-to-trip`. At most 20 places and 30 days per plan.
+- A single place skips the AI. If the AI limit is reached or it fails, places are grouped by distance instead of showing an error.
+- Notes are never copied into a trip, because trips can be shared. The post link is, for members only.
+- Areas are worked out in the browser (`utils/areas.ts`), within 50 km of the oldest save in the area. The town name is guessed from the address and only pre-fills fields the user can edit.
+- "Near me" keeps the position in memory only. The "near you" suggestion appears after it is tapped, never by asking for location on load.
+- "Not now" hides a suggestion for 14 days, on that device.
 
 ## Tests
 

@@ -3,7 +3,7 @@
 How Voyage is tested, how to run it, what is covered, what is not, and a running record of what we have
 found and changed. **This file is maintained alongside the code**: see [Keeping tests in sync](#keeping-tests-in-sync).
 
-Last full run: **2026-12-21** — backend 597 passed, frontend 346 passed, e2e 145 passed (1088 total), 0 failing.
+Last full run: **2026-12-21** — backend 632 passed, frontend 376 passed, e2e 151 passed (1159 total), 0 failing.
 
 ---
 
@@ -17,7 +17,7 @@ Last full run: **2026-12-21** — backend 597 passed, frontend 346 passed, e2e 1
 | **End-to-end** | Playwright (Chromium) | `e2e/tests/*.spec.ts` | Real browser ↔ real frontend ↔ real API ↔ real DB, desktop **and** phone-sized | 139 (85 desktop, 54 mobile) | ~50 s |
 | **Drift guards** | Vitest | `backend/src/test/parity.test.ts`, `docs.test.ts`, `backend/src/lib/interests.test.ts` | Things that must stay in sync across files/packages do: plan copy vs limits, native config, interest keys, and the docs' size budgets and cross-references | 43 | instant |
 
-Counts: backend 597 tests / 33 files · frontend 346 / 28 files · e2e 145 / 11 files.
+Counts: backend 632 tests / 35 files · frontend 376 / 30 files · e2e 151 / 11 files.
 Backend statement coverage ≈ 96 %. Frontend statement coverage is ≈ 18 % overall *by design*: the logic-heavy
 code (utils, hooks, auth context, API client) is covered in depth, while the very large page components
 (`TripDetailPage` 1,268 lines, `SidequestsPage`, …) are exercised by the e2e layer instead of unit tests.
@@ -163,6 +163,7 @@ How it is enforced:
 ### Saved places
 Links, redirects, captions: `backend/src/lib/socialLinks.test.ts` · AI output: `placeExtractor.test.ts` · API, privacy, allowance, dedupe, wishlist copy: `backend/src/routes/savedPlaces.test.ts` ·
 page: `frontend/src/pages/SavedPage.test.tsx`, `utils/placeLookup.test.ts` · journeys (desktop and phone): `e2e/tests/saved.spec.ts`. Not automated: real TikTok/Instagram pages, real Google matches and photos, real AI output.
+Planning: draft parsing and fallback `backend/src/lib/planDraft.test.ts` · drafts, outings, limits, add to trip, what the public sees `backend/src/routes/savedPlans.test.ts` · areas and suggestions `frontend/src/utils/areas.test.ts` · outings section `TripsPage.test.tsx`.
 
 ## 7. CI / CD
 
@@ -298,6 +299,9 @@ Newest first. Add an entry when the test setup changes or a round of testing fin
 ### 2026-12-21 — Saved places, phase 1
 - Bug found by a new test before release: Instagram `/share/reel/X` links were read as a post by a user called "share".
 - Mutation check: removing the redirect host check, the daily limit and the owner filter each made tests fail.
+
+### 2026-12-21 — Saved places, phase 2
+- Mutation check, five breaks at once: save owner filter, trip access filter, trip limit when an outing grows, public item allow-list, outings excluded from the trip count. The tests for each failed (6 in all).
 
 ## 12. Process adjustments (how we test, and what we changed about it)
 

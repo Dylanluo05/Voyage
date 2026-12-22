@@ -11,6 +11,7 @@ import { uploadPhoto } from '../utils/image';
 import Lightbox from './Lightbox';
 import { Icon } from './Icon';
 import LiveTransitWidget from './LiveTransitWidget';
+import { PLATFORM_NAME } from './saved/sourceMeta';
 
 interface Props {
   item: ItineraryItem;
@@ -503,6 +504,9 @@ export default function ItineraryItemCard({
           )}
           {item.location?.lat && item.location?.lng && (
             <a target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${item.location?.lat},${item.location?.lng}`} className="directions-link">Get Directions →</a>
+          )}
+          {item.source && (
+            <a target="_blank" rel="noopener noreferrer" href={item.source.url} className="directions-link">Watch the {PLATFORM_NAME[item.source.platform]} post →</a>
           )}
           {item.location?.lat != null && item.location?.lng != null && (
             <LiveTransitWidget lat={item.location.lat} lng={item.location.lng} />
