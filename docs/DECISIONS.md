@@ -44,6 +44,7 @@ Sources: `PROGRESS.md` (history), `docs/archive/` (older history), git log. Date
 | D-031 | Context system: small always-loaded docs, rest on demand | Process |
 | D-032 | Saved places: turn TikTok/Instagram saves into plans | Product |
 | D-033 | Plans from Saved: outings, and what trip members see | Product |
+| D-034 | Visits pay small XP once; the weekly email is double opt-in | Product |
 
 ## Data and security
 
@@ -207,3 +208,8 @@ Nearby uses the device's location; only a rough area is stored, with consent, fo
 *2026-12-21.* A one-day plan from Saved is a `Trip` with `isOuting`, set only by the server, outside the trip limit but capped at 10 upcoming. Stretching it past a day needs room in the owner's trip limit.
 Items keep the source post for members; the private note is never copied, and share pages and Discover omit the post and the save's id (`PUBLIC_ITEM_FIELDS`, D-009).
 "Planned in" is read from trips' `items.savedPlaceId`, not stored on the save, so deleting a trip or item can't leave it stale. Drafting never dead-ends: without AI it groups by distance.
+
+### D-034 Visits pay small XP once; the weekly email is double opt-in
+*2026-12-22.* A photo that passes a lenient Haiku check pays 10 XP, max 3 a day. `PlaceReward`'s unique indexes (place, photo, daily slot) are the rule, and it outlives the save, so deleting and re-saving can't pay twice.
+After a trip ends Saved asks "did you make it?"; places not reached become ideas again (`missedTripIds`). Weekly email: unproven addresses confirm by link first, because sign-up doesn't prove ownership (D-004).
+The rough area (rounded to 0.1 degrees in the browser and again on the server) needs separate consent and is deleted when either consent ends. Email links are signed, never expire, and act only on POST.

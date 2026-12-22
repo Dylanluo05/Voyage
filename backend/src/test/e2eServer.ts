@@ -34,6 +34,7 @@ Object.assign(process.env, {
   STRIPE_SECRET_KEY: '',
   STRIPE_WEBHOOK_SECRET: '',
   SENTRY_DSN: '',
+  WEEKLY_EMAIL_ENABLED: 'true',
   LINK_READING_ENABLED: 'false', // never visit TikTok or Instagram from a test
 });
 
@@ -48,6 +49,7 @@ function scriptedReply(lastUser: string): Reply {
   if (lastUser.includes('<caption>')) {
     return { text: JSON.stringify([{ name: 'E2E Coffee', city: 'Tokyo', country: 'Japan' }, { name: 'E2E Ramen', city: 'Tokyo', country: null }]) };
   }
+  if (lastUser.includes('<place>')) return { text: 'YES\nThat looks like the place.' };
   if (lastUser.includes('<places>')) {
     return { text: JSON.stringify([{ place: 2, day: 1, startTime: '09:00', category: 'food' }, { place: 1, day: 1, startTime: '13:00' }]) };
   }

@@ -24,7 +24,7 @@ export async function isolateNetwork(context: BrowserContext) {
   await context.route((url) => !isLocal(url.toString()), (route) => {
     const url = route.request().url();
     if (url.startsWith('https://api.cloudinary.com/')) {
-      return route.fulfill({ json: { secure_url: 'https://res.cloudinary.com/dge3aejes/image/upload/v1/e2e/photo.jpg' } });
+      return route.fulfill({ json: { secure_url: `https://res.cloudinary.com/dge3aejes/image/upload/v1/e2e/${Date.now()}-${Math.random().toString(36).slice(2)}/photo.jpg` } });
     }
     return route.abort();
   });
@@ -93,6 +93,11 @@ export class Api {
   }
   savePlaces(u: User, places: Array<Record<string, unknown>>, link?: string) {
     return this.call('post', '/api/saved-places', u.token, { places, link });
+  }
+  /** Puts everything the user has saved on day 1 of a trip. */
+  async addSavesToTrip(u: User, tripId: string) {
+    const saves = await this.call<Array<{ _id: string }>>('get', '/api/saved-places', u.token);
+    return this.call('post', '/api/saved-places/add-to-trip', u.token, { tripId, day: 1, placeIds: saves.map((p) => p._id) });
   }
   publish(u: User, tripId: string) {
     return this.call('patch', `/api/trips/${tripId}/public`, u.token);

@@ -1,8 +1,11 @@
 import type { SavedPlace } from '../types';
+import { localDay } from './dates';
 import { distanceKm, type LatLng } from './geo';
 
 export const NEARBY_KM = 50;
 export const SUGGEST_MIN = 3;
+/** Paid once per place, for a photo that passes the check. The server decides; this is only shown. */
+export const PLACE_XP = 10;
 /** Matches the server's limit on places in one plan. */
 export const MAX_PLAN_PLACES = 20;
 
@@ -84,6 +87,30 @@ export function suggest(places: SavedPlace[], pos: LatLng | null): Suggestion[] 
 export function planChoices(place: SavedPlace, places: SavedPlace[]): SavedPlace[] {
   if (!isPinned(place)) return [place];
   return [place, ...nearby(places.filter((p) => p._id !== place._id && isOpen(p)), place)];
+}
+
+/** About 10 km, so an exact position never leaves the device. */
+export const roughly = ({ lat, lng }: LatLng): LatLng => ({ lat: Math.round(lat * 10) / 10, lng: Math.round(lng * 10) / 10 });
+
+export interface FinishedTrip {
+  _id: string;
+  title: string;
+  places: SavedPlace[];
+}
+
+/** Trips that are over, with the places still not marked as been. Most recent first. */
+export function finishedTrips(places: SavedPlace[], today = localDay()): FinishedTrip[] {
+  const byId = new Map<string, FinishedTrip & { endDate: string }>();
+  for (const p of places) {
+    if (p.status !== 'want') continue;
+    for (const { _id, title, endDate } of p.trips) {
+      if (endDate.slice(0, 10) >= today) continue;
+      const trip = byId.get(_id) ?? { _id, title, endDate, places: [] };
+      trip.places.push(p);
+      byId.set(_id, trip);
+    }
+  }
+  return [...byId.values()].sort((a, b) => b.endDate.localeCompare(a.endDate));
 }
 
 const DISMISSED_KEY = 'voyage-saved-dismissed';

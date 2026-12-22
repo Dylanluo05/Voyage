@@ -55,6 +55,12 @@ export const env = {
   pexelsApiKey: process.env.PEXELS_API_KEY ?? '',
   resendApiKey: process.env.RESEND_API_KEY ?? '',
   mailFrom: process.env.MAIL_FROM ?? 'Voyage <onboarding@resend.dev>',
+  /** This API's own public address, for links that mail apps call directly. */
+  apiUrl: process.env.API_PUBLIC_URL ?? 'https://api.voyagetravel.app',
+  /** Offer the weekly email. Turn on only once the weekly job is scheduled: it also deletes expired rough areas. */
+  weeklyEmailEnabled: process.env.WEEKLY_EMAIL_ENABLED === 'true',
+  /** Shown at the bottom of the weekly email. */
+  mailPostalAddress: process.env.MAIL_POSTAL_ADDRESS ?? '',
   requireEmailOtp: process.env.REQUIRE_EMAIL_OTP === 'true',
   // Emails are stored lowercase on users, so compare lowercase.
   adminEmails: new Set((process.env.ADMIN_EMAILS ?? '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean)),

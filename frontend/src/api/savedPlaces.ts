@@ -54,3 +54,30 @@ export const createPlan = (body: { title: string; destination: string; startDate
 
 export const addToTrip = (body: { tripId: string; day: number; placeIds: string[] }) =>
   apiFetch<{ _id: string; title: string; added: number; alreadyThere: number }>('/api/saved-places/add-to-trip', { method: 'POST', body: JSON.stringify(body) });
+
+export const setBeen = (id: string, been: boolean) =>
+  apiFetch<SavedPlace>(`/api/saved-places/${id}/been`, { method: 'POST', body: JSON.stringify({ been }) });
+
+export const addVisitPhoto = (id: string, photoUrl: string) =>
+  apiFetch<{ place: SavedPlace; xpEarned: number }>(`/api/saved-places/${id}/photo`, { method: 'POST', body: JSON.stringify({ photoUrl }) });
+
+/** Answers "did you make it?" for a finished trip. Returns the whole updated list. */
+export const reviewTrip = (body: { tripId: string; beenIds: string[] }) =>
+  apiFetch<SavedPlace[]>('/api/saved-places/review-trip', { method: 'POST', body: JSON.stringify(body) });
+
+export interface SavedSettings {
+  /** False until the weekly job is running on the server. */
+  available: boolean;
+  /** "unconfirmed" means waiting for the person to tap the link we emailed. */
+  weeklyEmail: 'unasked' | 'off' | 'unconfirmed' | 'on';
+  /** Null until answered. */
+  rememberArea: boolean | null;
+}
+
+export const getSettings = () => apiFetch<SavedSettings>('/api/saved-places/settings');
+
+export const updateSettings = (body: { weeklyEmail?: boolean; rememberArea?: boolean; area?: { lat: number; lng: number } }) =>
+  apiFetch<SavedSettings>('/api/saved-places/settings', { method: 'PUT', body: JSON.stringify(body) });
+
+export const followEmailLink = (action: string, user: string, token: string) =>
+  apiFetch<{ ok: true }>(`/api/public/email/${encodeURIComponent(action)}?${new URLSearchParams({ u: user, t: token })}`, { method: 'POST' });

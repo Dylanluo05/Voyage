@@ -1,6 +1,6 @@
 import { Schema, model, Document } from 'mongoose';
 
-export type AiFeature = 'chat' | 'vibe' | 'import' | 'sidequest' | 'places' | 'plan';
+export type AiFeature = 'chat' | 'vibe' | 'import' | 'sidequest' | 'places' | 'plan' | 'visit';
 
 export interface AiCostLogDoc extends Document {
   modelName: string;
@@ -14,7 +14,7 @@ export interface AiCostLogDoc extends Document {
 const aiCostLogSchema = new Schema<AiCostLogDoc>(
   {
     modelName: { type: String, required: true },
-    feature: { type: String, enum: ['chat', 'vibe', 'import', 'sidequest', 'places', 'plan'], required: true },
+    feature: { type: String, enum: ['chat', 'vibe', 'import', 'sidequest', 'places', 'plan', 'visit'], required: true },
     inputTokens: { type: Number, required: true },
     outputTokens: { type: Number, required: true },
     costUsd: { type: Number, required: true },

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 
-const LAST_UPDATED = 'October 22, 2026';
+const LAST_UPDATED = 'December 22, 2026';
 const CONTACT_EMAIL = 'team.voyageapp@gmail.com';
 
 export default function PrivacyPage() {
@@ -38,7 +38,15 @@ export default function PrivacyPage() {
           <strong>Saved places:</strong> places you save, your notes, and the links to the TikTok or
           Instagram posts you saved them from. These are private to you. If you add one to a trip, the
           people on that trip can see the place and its post, but not your note. "Near me" uses your
-          location on your device only; we don't receive it.
+          location on your device only, unless you turn on the rough area below. If you add a photo from
+          a visit, only you can see it in Voyage.
+        </li>
+        <li>
+          <strong>Weekly email and rough area (optional, off until you say yes):</strong> if you ask for
+          the weekly email, we keep that choice and when we last sent it. If you separately allow it, we
+          keep your last rough area, rounded to about 10 km, to pick places near you. We never store your
+          exact position, we keep only the latest area, and we delete it after 60 days without an update.
+          Turning off either one deletes the area.
         </li>
         <li>
           <strong>Photos:</strong> images you upload are sent directly from your browser to our
@@ -61,7 +69,7 @@ export default function PrivacyPage() {
           assistant (along with a summary of the trip you are chatting about), booking
           confirmation text you paste into the hotel and flight importer, captions of the TikTok or
           Instagram posts you ask us to read, names and addresses of saved places you ask us to plan, music "vibe" keywords,
-          and the photos you submit to verify a sidequest. These are sent to our AI provider,
+          and the photos you submit to verify a sidequest or a visit to a saved place. These are sent to our AI provider,
           Anthropic, to generate a response. Pasted confirmations may contain names and booking
           numbers, so only paste what you are comfortable sharing.
         </li>
@@ -85,6 +93,7 @@ export default function PrivacyPage() {
         <li>To process payments and manage subscriptions.</li>
         <li>To power optional features you choose to use: the AI trip assistant, map and location lookups, weather and transit info, and Spotify playlist export.</li>
         <li>To send account-related email, such as sign-in verification codes and trip collaboration invites.</li>
+        <li>If you ask for it, to send one email a week with places you saved. Every one has an unsubscribe link.</li>
         <li>To diagnose bugs and keep the service reliable and secure.</li>
       </ul>
       <p>We do not sell your personal information, and we do not use your trip content to train AI models.</p>
@@ -106,7 +115,7 @@ export default function PrivacyPage() {
         <li><strong>Pexels</strong> — we send destination and place names to look up stock photos. Your account details are not sent.</li>
         <li><strong>Open-Meteo and transit data providers</strong> — receive the coordinates of places in your trip to show weather and nearby transit.</li>
         <li><strong>Font providers (Fontshare, Google Fonts)</strong> — your browser fetches fonts directly from them, which reveals your IP address to those providers.</li>
-        <li><strong>Resend</strong> — delivers transactional emails (verification codes, invites) on our behalf.</li>
+        <li><strong>Resend</strong> — delivers our emails (verification codes, invites, and the weekly email if you ask for it) on our behalf.</li>
         <li><strong>MongoDB Atlas, Render, and Vercel</strong> — host our database, server, and web app.</li>
       </ul>
       <p>
@@ -129,7 +138,7 @@ export default function PrivacyPage() {
       <p>
         We keep your account and trip data for as long as your account is active. When you delete
         your account from your profile page, we immediately delete your profile, the trips you
-        own, your sidequest claims, completions, comments and event enrollments, and cancel any
+        own, your saved places and rough area, your sidequest claims, completions, comments and event enrollments, and cancel any
         active subscription. You are removed from trips you only collaborated on, which continue
         for their owners.
       </p>

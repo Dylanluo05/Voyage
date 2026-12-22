@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { SavedPlace } from '../types';
-import { areaName, dismiss, dismissedIds, groupByArea, nearby, planChoices, suggest, townOf } from './areas';
+import { areaName, dismiss, dismissedIds, finishedTrips, groupByArea, nearby, planChoices, roughly, suggest, townOf } from './areas';
 
 let n = 0;
 const place = (over: Partial<SavedPlace> = {}): SavedPlace => {
@@ -52,7 +52,7 @@ describe('suggest', () => {
     const list = lisbon3();
     expect(suggest(list.slice(0, 2), null)).toEqual([]);
     expect(suggest(list, null)).toMatchObject([{ id: 'p1', kind: 'area', name: 'Lisboa' }]);
-    expect(suggest([list[0], list[1], { ...list[2], trips: [{ _id: 't', title: 'T' }] }], null)).toEqual([]);
+    expect(suggest([list[0], list[1], { ...list[2], trips: [{ _id: 't', title: 'T', endDate: '2030-01-01' }] }], null)).toEqual([]);
     expect(suggest([list[0], list[1], { ...list[2], status: 'been' }], null)).toEqual([]);
   });
 
@@ -69,7 +69,7 @@ describe('suggest', () => {
 });
 
 it('offers the other unplanned saves around a place', () => {
-  const [a, b, planned, far, idea] = [place(), place(), place({ trips: [{ _id: 't', title: 'T' }] }), place(porto), place({ lat: undefined, lng: undefined })];
+  const [a, b, planned, far, idea] = [place(), place(), place({ trips: [{ _id: 't', title: 'T', endDate: '2030-01-01' }] }), place(porto), place({ lat: undefined, lng: undefined })];
   const all = [a, b, planned, far, idea];
   expect(ids(planChoices(a, all))).toEqual(['p1', 'p2']);
   expect(ids(planChoices(planned, all))).toEqual(['p3', 'p1', 'p2']);
@@ -84,4 +84,16 @@ it('hides a dismissed suggestion for two weeks, and survives broken storage', ()
   expect(dismissedIds(15 * day)).toEqual(['b']);
   localStorage.setItem('voyage-saved-dismissed', 'oops');
   expect(dismissedIds()).toEqual([]);
+});
+
+it('lists finished trips once each, latest first, with only the places not marked as been', () => {
+  const old = { _id: 'old', title: 'Old', endDate: '2026-03-01T00:00:00Z' };
+  const recent = { _id: 'recent', title: 'Recent', endDate: '2026-05-01T00:00:00Z' };
+  const today = { _id: 'today', title: 'Today', endDate: '2026-05-02T00:00:00Z' };
+  const list = [place({ trips: [old, today] }), place({ trips: [recent] }), place({ trips: [recent] }), place({ trips: [recent], status: 'been' })];
+  expect(finishedTrips(list, '2026-05-02').map((t) => [t._id, ids(t.places)])).toEqual([['recent', ['p2', 'p3']], ['old', ['p1']]]);
+});
+
+it('rounds a position to about 10 km', () => {
+  expect(roughly({ lat: 38.7223, lng: -9.1393 })).toEqual({ lat: 38.7, lng: -9.1 });
 });

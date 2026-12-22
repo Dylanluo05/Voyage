@@ -6,9 +6,18 @@ import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { describe, expect, it } from 'vitest';
 import { TIER_CONFIG } from '../lib/aiQuota';
+import { NEARBY_KM } from '../lib/areas';
+import { PLACE_XP } from '../lib/placeRewards';
 
 const repo = (...p: string[]) => resolve(__dirname, '../../..', ...p);
 const read = (...p: string[]) => readFileSync(repo(...p), 'utf8');
+
+describe('saved places rules shared with the web app', () => {
+  it('uses the same radius, and promises the XP that is really paid', () => {
+    expect(read('frontend/src/utils/areas.ts')).toContain(`NEARBY_KM = ${NEARBY_KM};`);
+    expect(read('frontend/src/utils/areas.ts')).toContain(`PLACE_XP = ${PLACE_XP};`);
+  });
+});
 
 describe('pricing page copy matches the real plan limits', () => {
   const page = read('frontend/src/pages/SubscriptionPage.tsx');

@@ -42,6 +42,7 @@ Mongoose `post('save')` on `Trip` → `notifyTripUpdate(tripId)` → every open 
 `lib/socialLinks` parses a pasted link and reads the public post page (allow-listed hosts, re-checked on every redirect); `lib/placeExtractor` asks Haiku for place names; the browser matches them on Google Places (`utils/placeLookup.ts`) and the user confirms.
 One save per place per user (`dedupeKey`, unique index), with any number of source posts. `tryUseLinkRead` is a daily allowance separate from the AI quota. `LINK_READING_ENABLED=false` turns page reading off.
 Planning (`savedPlansController`, `lib/planDraft`): the browser groups saves by area (`utils/areas.ts`), the server drafts days (Haiku, or by distance without AI), the user reviews in `PlanPanel`, then a `Trip` is created. One day = outing (`Trip.isOuting`, D-033).
+Visits and nudges (`savedVisitsController`, D-034): `lib/placeRewards` (photo check, XP ledger), `lib/weeklyEmail` run by `scripts/sendWeeklyEmails` from a scheduler, `lib/emailLinks` (signed confirm/unsubscribe links, `POST /api/public/email/:action`, page `/email/:action`). `lib/areas.ts` mirrors `frontend/src/utils/areas.ts`.
 
 ### Billing
 Plans live in `User.aiUsage.plan`; set only by the Stripe webhook. `createCheckoutSession`/`createPortalSession` accept `native: true` and use `httpsReturnUrl` (→ `/app-return`). D-010, D-026.

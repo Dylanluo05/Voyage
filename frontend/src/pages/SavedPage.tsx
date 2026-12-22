@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { SavedPlace, SavedSource } from '../types';
 import { ApiError } from '../api/client';
-import { listSavedPlaces, type SaveResult } from '../api/savedPlaces';
+import { getSettings, listSavedPlaces, updateSettings, type SaveResult, type SavedSettings } from '../api/savedPlaces';
 import { Icon } from '../components/Icon';
 import PostPlayer from '../components/saved/PostPlayer';
 import SavePanel from '../components/saved/SavePanel';
 import SavedCard from '../components/saved/SavedCard';
 import SavedMap from '../components/saved/SavedMap';
 import PlanPanel, { type PlanRequest } from '../components/saved/PlanPanel';
-import { dismiss, dismissedIds, isPinned, nearby, planChoices, suggest, type Suggestion } from '../utils/areas';
+import NudgeSettings from '../components/saved/NudgeSettings';
+import TripReview from '../components/saved/TripReview';
+import { dismiss, dismissedIds, finishedTrips, isPinned, nearby, planChoices, roughly, suggest, type Suggestion } from '../utils/areas';
 import { distanceKm, formatDistance, type LatLng } from '../utils/geo';
 import { LocationError, getCurrentLocation } from '../utils/location';
 import { isNative } from '../utils/native';
@@ -43,6 +45,11 @@ export default function SavedPage() {
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState('');
   const [hidden, setHidden] = useState(() => dismissedIds());
+  const [settings, setSettings] = useState<SavedSettings | null>(null);
+  const [tab, setTab] = useState<'want' | 'been'>('want');
+  // Just marked as been: kept in view, so the photo offer isn't filtered away the moment it appears.
+  const [justBeen, setJustBeen] = useState<string[]>([]);
+  const [reviewLater, setReviewLater] = useState<string[]>([]);
   const [plan, setPlan] = useState<PlanRequest | null>(null);
   const closePlayer = useCallback(() => setPlaying(null), []);
 
@@ -59,6 +66,8 @@ export default function SavedPage() {
       });
   }, []);
   useEffect(load, [load]);
+  // Optional extras: without them the page works the same, so a failure stays quiet.
+  useEffect(() => void getSettings().then(setSettings).catch(() => undefined), []);
 
   function onSaved(result: SaveResult) {
     setNotice(savedMessage(result));
@@ -69,9 +78,12 @@ export default function SavedPage() {
 
   const shown = useMemo(() => {
     const q = filter.trim().toLowerCase();
-    const inReach = nearOn && pos ? nearby(places, pos) : places;
+    const inTab = places.filter((p) => p.status === tab || (tab === 'want' && justBeen.includes(p._id)));
+    const inReach = nearOn && pos ? nearby(inTab, pos) : inTab;
     return q ? inReach.filter((p) => [p.name, p.address, p.note].some((t) => t?.toLowerCase().includes(q))) : inReach;
-  }, [places, filter, nearOn, pos]);
+  }, [places, filter, nearOn, pos, tab, justBeen]);
+  const beenCount = places.filter((p) => p.status === 'been').length;
+  const review = useMemo(() => finishedTrips(places).find((t) => !reviewLater.includes(t._id)), [places, reviewLater]);
   const ideas = useMemo(
     () => suggest(places, pos).filter((s) => !hidden.includes(s.id)).slice(0, MAX_SUGGESTIONS),
     [places, pos, hidden],
@@ -82,8 +94,10 @@ export default function SavedPage() {
     if (nearOn || pos) return setNearOn(!nearOn);
     setLocating(true);
     try {
-      setPos(await getCurrentLocation());
+      const here = await getCurrentLocation();
+      setPos(here);
       setNearOn(true);
+      if (settings?.rememberArea) void updateSettings({ area: roughly(here) }).catch(() => undefined);
     } catch (err) {
       setLocationError(locationMessage(err));
     } finally {
@@ -147,6 +161,19 @@ export default function SavedPage() {
       )}
       {state === 'ready' && !plan && places.length > 0 && (
         <>
+          {review && (
+            <TripReview
+              key={review._id}
+              trip={review}
+              onLater={() => setReviewLater((prev) => [...prev, review._id])}
+              onDone={(list) => {
+                const went = list.filter((p) => p.status === 'been' && review.places.some((x) => x._id === p._id)).map((p) => p._id);
+                setPlaces(list);
+                setJustBeen((prev) => [...prev, ...went]);
+                setNotice(went.length ? 'Marked as been. Add a photo to any of them to earn XP.' : 'No problem. They are back in your ideas.');
+              }}
+            />
+          )}
           {ideas.length > 0 && (
             <ul className="sv-ideas" aria-label="Ideas from your saves">
               {ideas.map((s) => (
@@ -171,6 +198,15 @@ export default function SavedPage() {
                 </button>
               ))}
             </div>
+            {beenCount > 0 && (
+              <div className="qb-seg" role="group" aria-label="Which places">
+                {(['want', 'been'] as const).map((t) => (
+                  <button key={t} type="button" className="qb-seg-btn" aria-pressed={tab === t} onClick={() => { setTab(t); setJustBeen([]); }}>
+                    {t === 'want' ? 'Want to go' : 'Been'}
+                  </button>
+                ))}
+              </div>
+            )}
             <button type="button" className={`qb-chip${nearOn ? ' is-on' : ''}`} onClick={toggleNear} disabled={locating} aria-pressed={nearOn}>
               <Icon name="pin" size={15} /> {locating ? 'Locating…' : 'Near me'}
             </button>
@@ -178,7 +214,7 @@ export default function SavedPage() {
           </div>
           {locationError && <p className="error" role="alert">{locationError}</p>}
           {shown.length === 0 ? (
-            <p className="sv-hint">{nearOn && !filter.trim() ? 'None of your saves are near you.' : 'Nothing matches that filter.'}</p>
+            <p className="sv-hint">{nearOn && !filter.trim() ? 'None of these are near you.' : filter.trim() ? 'Nothing matches that filter.' : tab === 'want' ? "You've been to everything you saved. Time to save more." : 'Nowhere yet.'}</p>
           ) : view === 'map' ? (
             <SavedMap places={shown} />
           ) : (
@@ -190,6 +226,7 @@ export default function SavedPage() {
                   onChange={(next) => setPlaces((prev) => prev.map((x) => (x._id === next._id ? next : x)))}
                   onRemove={(id) => setPlaces((prev) => prev.filter((x) => x._id !== id))}
                   onPlan={planPlace}
+                  onBeen={(b) => setJustBeen((prev) => [...prev, b._id])}
                   distance={nearOn && pos && isPinned(p) ? formatDistance(distanceKm(pos, p)) : undefined}
                   onPlay={(source, title) => setPlaying({ source, title })}
                 />
@@ -198,6 +235,7 @@ export default function SavedPage() {
           )}
         </>
       )}
+      {state === 'ready' && !plan && places.length > 0 && settings && (settings.available || settings.weeklyEmail === 'on') && <NudgeSettings settings={settings} onChange={setSettings} />}
       {playing && <PostPlayer source={playing.source} title={playing.title} onClose={closePlayer} />}
     </div>
   );

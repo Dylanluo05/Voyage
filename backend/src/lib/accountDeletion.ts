@@ -3,6 +3,7 @@ import { Trip } from '../models/Trip';
 import { PublicSidequest } from '../models/PublicSidequest';
 import { EmailOtp } from '../models/EmailOtp';
 import { PasswordReset } from '../models/PasswordReset';
+import { PlaceReward } from '../models/PlaceReward';
 import { SavedPlace } from '../models/SavedPlace';
 import { getStripe } from './stripe';
 
@@ -43,6 +44,7 @@ export async function deleteAccount(user: UserDoc): Promise<void> {
   );
 
   await SavedPlace.deleteMany({ userId: user._id });
+  await PlaceReward.deleteMany({ userId: user._id });
   await EmailOtp.deleteMany({ email: user.email });
   await PasswordReset.deleteMany({ userId: user._id });
 

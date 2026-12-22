@@ -3,7 +3,7 @@
 How Voyage is tested, how to run it, what is covered, what is not, and a running record of what we have
 found and changed. **This file is maintained alongside the code**: see [Keeping tests in sync](#keeping-tests-in-sync).
 
-Last full run: **2026-12-21** — backend 632 passed, frontend 376 passed, e2e 151 passed (1159 total), 0 failing.
+Last full run: **2026-12-22** — backend 655 passed, frontend 386 passed, e2e 157 passed (1198 total), 0 failing.
 
 ---
 
@@ -17,7 +17,7 @@ Last full run: **2026-12-21** — backend 632 passed, frontend 376 passed, e2e 1
 | **End-to-end** | Playwright (Chromium) | `e2e/tests/*.spec.ts` | Real browser ↔ real frontend ↔ real API ↔ real DB, desktop **and** phone-sized | 139 (85 desktop, 54 mobile) | ~50 s |
 | **Drift guards** | Vitest | `backend/src/test/parity.test.ts`, `docs.test.ts`, `backend/src/lib/interests.test.ts` | Things that must stay in sync across files/packages do: plan copy vs limits, native config, interest keys, and the docs' size budgets and cross-references | 43 | instant |
 
-Counts: backend 632 tests / 35 files · frontend 376 / 30 files · e2e 151 / 11 files.
+Counts: backend 655 tests / 36 files · frontend 386 / 31 files · e2e 157 / 11 files.
 Backend statement coverage ≈ 96 %. Frontend statement coverage is ≈ 18 % overall *by design*: the logic-heavy
 code (utils, hooks, auth context, API client) is covered in depth, while the very large page components
 (`TripDetailPage` 1,268 lines, `SidequestsPage`, …) are exercised by the e2e layer instead of unit tests.
@@ -164,6 +164,7 @@ How it is enforced:
 Links, redirects, captions: `backend/src/lib/socialLinks.test.ts` · AI output: `placeExtractor.test.ts` · API, privacy, allowance, dedupe, wishlist copy: `backend/src/routes/savedPlaces.test.ts` ·
 page: `frontend/src/pages/SavedPage.test.tsx`, `utils/placeLookup.test.ts` · journeys (desktop and phone): `e2e/tests/saved.spec.ts`. Not automated: real TikTok/Instagram pages, real Google matches and photos, real AI output.
 Planning: draft parsing and fallback `backend/src/lib/planDraft.test.ts` · drafts, outings, limits, add to trip, what the public sees `backend/src/routes/savedPlans.test.ts` · areas and suggestions `frontend/src/utils/areas.test.ts` · outings section `TripsPage.test.tsx`.
+Visits, XP, "did you make it?", consent and the weekly email: `backend/src/routes/savedVisits.test.ts` (Resend and AI faked) · email links page `EmailLinkPage.test.tsx`. Not automated: a real email in a real inbox, real photo checks, the phone camera.
 
 ## 7. CI / CD
 
@@ -302,6 +303,10 @@ Newest first. Add an entry when the test setup changes or a round of testing fin
 
 ### 2026-12-21 — Saved places, phase 2
 - Mutation check, five breaks at once: save owner filter, trip access filter, trip limit when an outing grows, public item allow-list, outings excluded from the trip count. The tests for each failed (6 in all).
+
+### 2026-12-22 — Saved places, phase 3
+- Mutation check, six breaks at once: the weekly claim, link signature, owner filter on trip review, area deletion on withdrawal, address confirmation, daily XP slot. Each was caught (7 tests failed).
+- The e2e photo-upload stub now returns a different URL each time; a fixed one collided with the "photo already used" rule.
 
 ## 12. Process adjustments (how we test, and what we changed about it)
 

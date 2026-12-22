@@ -30,6 +30,12 @@ export interface UserDoc extends Document {
   aiUsage: AiUsage;
   /** Daily count of post links read for Saved places; separate from the AI allowance. */
   linkReads?: { count: number; resetAt: Date };
+  /** The weekly "places you saved" email. Missing until the user answers. Sent only when on and confirmed. */
+  weeklyEmail?: { on?: boolean; confirmed?: boolean; confirmSentAt?: Date; lastSentAt?: Date };
+  /** Consent to keep `roughArea`, separate from the email choice. */
+  rememberArea?: boolean;
+  /** Rounded to about 10 km; only the latest is kept, and only with consent. */
+  roughArea?: { lat: number; lng: number; updatedAt: Date };
   comparePassword(plain: string): Promise<boolean>;
 }
 
@@ -107,6 +113,18 @@ const userSchema = new Schema<UserDoc>(
     },
     linkReads: {
       type: new Schema({ count: { type: Number, default: 0 }, resetAt: { type: Date, required: true } }, { _id: false }),
+      default: undefined,
+    },
+    weeklyEmail: {
+      type: new Schema({ on: Boolean, confirmed: Boolean, confirmSentAt: Date, lastSentAt: Date }, { _id: false }),
+      default: undefined,
+    },
+    rememberArea: { type: Boolean },
+    roughArea: {
+      type: new Schema(
+        { lat: { type: Number, required: true }, lng: { type: Number, required: true }, updatedAt: { type: Date, required: true } },
+        { _id: false }
+      ),
       default: undefined,
     },
   },

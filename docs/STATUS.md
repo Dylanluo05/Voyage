@@ -1,18 +1,18 @@
 # Status
 
 **Rewrite this file at the end of every work session** (`/wrap-up`); don't append. Keep it under ~60 lines: it is loaded into every chat.
-Last updated: **2026-12-21**.
+Last updated: **2026-12-22**.
 
 ## Where things stand
 
 - `main` is the deployed branch (Vercel frontend, Render API). On 2026-12-21 the Capacitor mobile app work, the full test suite and the audit fixes were merged into it.
 - All branches other than `main` are finished or stale: `individual-budgets` and `college-sidequests` were already in `main` under different commits (don't merge them: `individual-budgets` would delete ~16k lines).
-- Tests: on `main` backend 503, frontend 327, e2e 139; on `feature/saved-places` 632, 376, 151. All passing. Run `scripts/test-all.sh`. CI: `.github/workflows/ci.yml`.
+- Tests: on `main` backend 503, frontend 327, e2e 139; on `feature/saved-places` 655, 386, 157. All passing. Run `scripts/test-all.sh`. CI: `.github/workflows/ci.yml`.
 
 ## In flight / just finished
 
 - Mobile app (Capacitor): built, tested by automation, **not yet run on a device or simulator**, not in the stores. See `docs/MOBILE.md`.
-- Saved places (TikTok/Instagram saves → plans): **phases 1 and 2 built on `feature/saved-places`, not merged or deployed**. See `docs/SAVED_PLACES.md`. At deploy: run `trialPostLinks` on Render with ~30 real links, then `migrateWishlist --write`. Next: phase 3 (been, photo and XP, weekly email).
+- Saved places (TikTok/Instagram saves → plans): **phases 1 to 3 built on `feature/saved-places`, not merged or deployed**. See `docs/SAVED_PLACES.md`. At deploy: run `trialPostLinks` on Render with ~30 real links, then `migrateWishlist --write`. The weekly email stays off until its cron job is set up (steps in the spec). Next: phase 4 (share sheet), which needs the app running on real devices first.
 - Context system (this folder's docs) set up 2026-12-21; use and maintain it (see CLAUDE.md).
 
 ## Do next (suggested, in order)

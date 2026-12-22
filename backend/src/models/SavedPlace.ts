@@ -22,6 +22,11 @@ export interface SavedPlaceDoc extends Document {
   googlePlaceId?: string;
   note?: string;
   status: SavedStatus;
+  beenAt?: Date;
+  /** The user's own photo, once it passed the check. */
+  photoUrl?: string;
+  /** Finished trips it was planned in but the user didn't get to, so it counts as unplanned again. */
+  missedTripIds: Types.ObjectId[];
   /** One place can be saved from several posts. */
   sources: SavedSource[];
   /** Identity of a save within one user's list (see `dedupeKey` in lib/savedPlaces). */
@@ -49,6 +54,9 @@ const savedPlaceSchema = new Schema<SavedPlaceDoc>(
     googlePlaceId: { type: String },
     note: { type: String, trim: true, maxlength: 500 },
     status: { type: String, enum: ['want', 'been'], default: 'want' },
+    beenAt: { type: Date },
+    photoUrl: { type: String },
+    missedTripIds: { type: [Schema.Types.ObjectId], default: [] },
     sources: { type: [sourceSchema], default: [] },
     dedupeKey: { type: String, required: true },
   },

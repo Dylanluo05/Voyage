@@ -1,4 +1,5 @@
 import { env } from '../config/env';
+import { emailPageLink, oneClickUnsubscribeLink } from './emailLinks';
 
 /** Subjects are plain text, not HTML: show names as typed, and keep line breaks out of the header. */
 function plainSubject(s: string): string {
@@ -17,7 +18,7 @@ const ACCENT_STRONG = '#0862b8';
 const BORDER = '#e7e7e7';
 const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
-function emailLayout(bodyHtml: string): string {
+function emailLayout(bodyHtml: string, footerHtml = ''): string {
   return `
 <!DOCTYPE html>
 <html>
@@ -36,7 +37,7 @@ function emailLayout(bodyHtml: string): string {
     </tr>
     <tr>
       <td style="padding-top:24px; text-align:center;">
-        <span style="font-size:12px; color:${INK_FAINT};">Voyage &middot; voyagetravel.app</span>
+        <span style="font-size:12px; color:${INK_FAINT};">Voyage &middot; voyagetravel.app</span>${footerHtml}
       </td>
     </tr>
   </table>
@@ -48,15 +49,15 @@ function button(href: string, label: string): string {
   return `<a href="${href}" style="display:inline-block; background:${ACCENT}; color:#ffffff; font-weight:600; font-size:15px; text-decoration:none; padding:12px 24px; border-radius:8px;">${label}</a>`;
 }
 
-async function sendEmail(to: string, subject: string, html: string): Promise<void> {
+async function sendEmail(to: string, subject: string, html: string, extra: { headers?: Record<string, string>; idempotencyKey?: string } = {}): Promise<void> {
   if (!env.resendApiKey) {
     console.warn(`[mailer] RESEND_API_KEY not set; skipping email to ${to}`);
     return;
   }
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${env.resendApiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: env.mailFrom, to, subject, html }),
+    headers: { Authorization: `Bearer ${env.resendApiKey}`, 'Content-Type': 'application/json', ...(extra.idempotencyKey && { 'Idempotency-Key': extra.idempotencyKey }) },
+    body: JSON.stringify({ from: env.mailFrom, to, subject, html, ...(extra.headers && { headers: extra.headers }) }),
   });
   if (!res.ok) {
     throw new Error(`Resend API error ${res.status}: ${await res.text().catch(() => '')}`);
@@ -123,5 +124,51 @@ export async function sendOtpEmail(to: string, code: string, purpose: 'login' | 
         `<p style="margin:0; font-size:13px; line-height:1.5; color:${INK_FAINT};">` +
         `This code expires in 10 minutes. If you did not request this, you can ignore this email.</p>`
     )
+  );
+}
+
+export async function sendWeeklyConfirmEmail(to: string, userId: string): Promise<void> {
+  await sendEmail(
+    to,
+    'Confirm your weekly Voyage email',
+    emailLayout(
+      `<p style="margin:0 0 20px; font-size:15px; line-height:1.6; color:${INK_SOFT};">` +
+        `One email a week, with places you saved and haven't been to yet. Confirm this is your address to start.</p>` +
+        `<p style="margin:0 0 24px; text-align:center;">${button(emailPageLink('confirm', userId), 'Yes, send it weekly')}</p>` +
+        `<p style="margin:0; font-size:13px; line-height:1.5; color:${INK_FAINT};">` +
+        `If you did not ask for this, ignore it and nothing will be sent.</p>`
+    )
+  );
+}
+
+export async function sendWeeklyPlacesEmail(
+  to: string,
+  userId: string,
+  pick: { near: boolean; places: Array<{ name: string; address?: string }> },
+  idempotencyKey: string
+): Promise<void> {
+  const { near, places } = pick;
+  const footnote = `margin:8px 0 0; font-size:12px; line-height:1.5; color:${INK_FAINT};`;
+  await sendEmail(
+    to,
+    plainSubject(places.length === 1 ? `Still want to go to ${places[0].name}?` : `${places[0].name} and ${places.length - 1} more you wanted to go to`),
+    emailLayout(
+      `<p style="margin:0 0 20px; font-size:15px; line-height:1.6; color:${INK_SOFT};">` +
+        `${near ? 'You saved these, and they are not far from you.' : 'You saved these. Pick a day and go.'}</p>` +
+        places
+          .map(
+            (p) =>
+              `<p style="margin:0 0 14px; font-size:16px; line-height:1.4;"><strong style="color:${INK};">${escapeHtml(p.name)}</strong>` +
+              `${p.address ? `<br><span style="font-size:13px; color:${INK_FAINT};">${escapeHtml(p.address)}</span>` : ''}</p>`
+          )
+          .join('') +
+        `<p style="margin:24px 0 0; text-align:center;">${button(`${env.clientOrigin}/saved`, 'Plan it')}</p>`,
+      `<p style="${footnote}">You asked for this weekly email. <a href="${emailPageLink('unsubscribe', userId)}" style="color:${INK_FAINT};">Unsubscribe</a></p>` +
+        (env.mailPostalAddress ? `<p style="${footnote}">${escapeHtml(env.mailPostalAddress)}</p>` : '')
+    ),
+    {
+      idempotencyKey,
+      headers: { 'List-Unsubscribe': `<${oneClickUnsubscribeLink(userId)}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+    }
   );
 }

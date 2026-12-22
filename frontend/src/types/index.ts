@@ -297,9 +297,12 @@ export interface SavedPlace extends PlaceDetails {
   _id: string;
   note?: string;
   status: 'want' | 'been';
+  beenAt?: string;
+  /** The user's own photo from the visit, once it passed the check. */
+  photoUrl?: string;
   sources: SavedSource[];
   /** Trips and outings it is planned in, that the user can open. */
-  trips: { _id: string; title: string }[];
+  trips: { _id: string; title: string; endDate: string }[];
   createdAt: string;
 }
 

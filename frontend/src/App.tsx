@@ -29,6 +29,7 @@ const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 const TermsPage = lazy(() => import('./pages/TermsPage'));
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
+const EmailLinkPage = lazy(() => import('./pages/EmailLinkPage'));
 const AppReturnPage = lazy(() => import('./pages/AppReturnPage'));
 const AdminReportsPage = lazy(() => import('./pages/AdminReportsPage'));
 const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'));
@@ -160,6 +161,7 @@ function Shell() {
               </ProtectedRoute>
             }
           />
+          <Route path="/email/:action" element={<main><EmailLinkPage /></main>} />
           <Route path="/app-return" element={<AppReturnPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />

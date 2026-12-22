@@ -121,3 +121,52 @@ test.describe('Planning from Saved', () => {
     await expect(page.getByText("doesn't count toward your trips", { exact: false })).toBeVisible();
   });
 });
+
+test.describe('After going', () => {
+  test('mark as been, prove it with a photo for XP, and choose the weekly email', async ({ page, api, pageErrors }) => {
+    const user = await api.register();
+    await api.savePlaces(user, [{ name: 'Fuglen', address: 'Shibuya, Tokyo, Japan', lat: 35.66, lng: 139.69, googlePlaceId: 'gp_f' }]);
+    await signInAs(page, user);
+    await page.goto('/saved');
+
+    await page.getByRole('button', { name: 'Yes, email me' }).click();
+    await expect(page.getByText('Check your inbox', { exact: false })).toBeVisible();
+    await page.getByRole('button', { name: 'No thanks' }).click();
+    await expect(page.getByRole('checkbox', { name: /Remember my rough area/ })).not.toBeChecked();
+
+    await page.getByRole('button', { name: 'Been to Fuglen' }).click();
+    await expect(page.getByText('Been there')).toBeVisible();
+    expect(await hasHorizontalScroll(page)).toBe(false);
+    await page.getByLabel('Photo from Fuglen').setInputFiles({
+      name: 'visit.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'),
+    });
+    await expect(page.getByText('Nice one. +10 XP.')).toBeVisible();
+    await page.reload();
+    await page.getByRole('button', { name: 'Been', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Fuglen' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Add a photo/ })).toHaveCount(0);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('after a trip, places not reached go back to being ideas', async ({ page, api }) => {
+    const user = await api.register();
+    await api.savePlaces(user, [{ name: 'Fuglen', googlePlaceId: 'gp_f' }, { name: 'Onibus', googlePlaceId: 'gp_o' }]);
+    const trip = await api.createTrip(user, { title: 'Japan 2025', startDate: '2025-06-01', endDate: '2025-06-03' });
+    await api.addSavesToTrip(user, trip._id);
+    await signInAs(page, user);
+    await page.goto('/saved');
+    const review = page.getByRole('region', { name: 'Japan 2025: did you make it?' });
+    await review.getByRole('checkbox', { name: 'Onibus' }).uncheck();
+    await review.getByRole('button', { name: 'Save' }).click();
+    await expect(review).toHaveCount(0);
+    await expect(page.getByText('Been there')).toHaveCount(1);
+    await expect(page.getByRole('link', { name: 'Japan 2025' })).toHaveCount(1);
+  });
+
+  test('a broken unsubscribe link says so, signed out', async ({ page }) => {
+    await page.goto('/email/unsubscribe?u=nope&t=nope');
+    await expect(page.getByText('not valid', { exact: false })).toBeVisible();
+  });
+});

@@ -24,6 +24,7 @@ const ROUTES: Array<{ match: (p: string) => boolean; meta: Meta }> = [
   { match: (p) => p === '/leaderboard', meta: { title: 'Leaderboard — Voyage', noindex: true } },
   { match: (p) => p.startsWith('/trips'), meta: { title: 'My trips — Voyage', noindex: true } },
   { match: (p) => p.startsWith('/saved'), meta: { title: 'Saved — Voyage', noindex: true } },
+  { match: (p) => p.startsWith('/email/'), meta: { title: 'Weekly email — Voyage', noindex: true } },
   { match: (p) => p.startsWith('/sidequests'), meta: { title: 'Sidequests — Voyage', noindex: true } },
   { match: (p) => p.startsWith('/profile'), meta: { title: 'Profile — Voyage', noindex: true } },
   { match: (p) => p.startsWith('/subscription'), meta: { title: 'Plans — Voyage', noindex: true } },

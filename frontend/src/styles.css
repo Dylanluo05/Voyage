@@ -8555,8 +8555,8 @@ main:has(> .au) { max-width: 1240px; padding-top: clamp(1rem, 3vw, 2rem); }
 .sv-found-text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .sv-found-text b { font-weight: 600; }
 .sv-found-text em { font-style: normal; font-size: 0.9rem; color: var(--ink-soft); }
-.sv-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin: 2rem 0 1.25rem; }
-.sv-bar input { flex: 0 1 20rem; min-width: 0; }
+.sv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin: 2rem 0 1.25rem; }
+.sv-bar input { flex: 0 1 20rem; min-width: 0; margin-left: auto; }
 .sv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
 .sv-card { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--hairline); border-radius: var(--r-lg); background: var(--surface); }
 .sv-photo { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; background: var(--accent-wash); color: var(--accent-ink); }
@@ -8603,11 +8603,18 @@ main:has(> .au) { max-width: 1240px; padding-top: clamp(1rem, 3vw, 2rem); }
 .sv-stop-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .sv-stop-fields input, .sv-stop-fields select { width: auto; }
 .sv-found .sv-stop input { width: auto; height: auto; }
+.sv-body .sv-been { display: flex; align-items: center; gap: 0.35rem; color: var(--accent-ink); font-weight: 600; }
+.sv-proof { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; }
+.sv-review { margin-top: 2rem; }
+.sv-review h2, .sv-nudge h2 { margin: 0; font-size: 1.45rem; letter-spacing: -0.04em; overflow-wrap: anywhere; }
+.sv-nudge { margin-top: 2.5rem; }
+.sv-nudge label { display: flex; align-items: center; gap: 0.85rem; min-height: 44px; cursor: pointer; }
+.sv-nudge input { flex: none; width: 1.15rem; height: 1.15rem; margin: 0; }
 .sv-body .sv-planned { color: var(--ink); }
 .sv-planned a { color: var(--accent-ink); font-weight: 600; }
 @media (max-width: 768px) {
   .sv-photo--none { aspect-ratio: 5 / 2; }
-  .sv-bar input { flex: 1 1 100%; }
+  .sv-bar input { flex: 1 1 100%; margin-left: 0; }
 }
 @media (pointer: coarse) {
   .sv .sv-link, .sv .sv-badge { min-height: 44px; }

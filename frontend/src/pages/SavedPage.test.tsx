@@ -5,7 +5,9 @@ import { ApiError } from '../api/client';
 import type { PlaceDetails, SavedPlace } from '../types';
 import { renderAt } from '../test/render';
 
-const api = vi.hoisted(() => ({ listSavedPlaces: vi.fn(), extractPlaces: vi.fn(), savePlaces: vi.fn(), updateSavedPlace: vi.fn(), deleteSavedPlace: vi.fn(), draftPlan: vi.fn(), createPlan: vi.fn(), addToTrip: vi.fn() }));
+const api = vi.hoisted(() => ({ listSavedPlaces: vi.fn(), extractPlaces: vi.fn(), savePlaces: vi.fn(), updateSavedPlace: vi.fn(), deleteSavedPlace: vi.fn(), draftPlan: vi.fn(), createPlan: vi.fn(), addToTrip: vi.fn(), setBeen: vi.fn(), addVisitPhoto: vi.fn(), reviewTrip: vi.fn(), getSettings: vi.fn(), updateSettings: vi.fn() }));
+const image = vi.hoisted(() => ({ uploadPhoto: vi.fn() }));
+vi.mock('../utils/image', () => image);
 vi.mock('../api/savedPlaces', () => api);
 const trips = vi.hoisted(() => ({ listTrips: vi.fn() }));
 vi.mock('../api/trips', () => trips);
@@ -28,6 +30,7 @@ const saved = (over: Partial<SavedPlace> = {}): SavedPlace => ({ _id: 's1', ...f
 beforeEach(() => {
   Object.values(api).forEach((f) => f.mockReset());
   api.listSavedPlaces.mockResolvedValue([]);
+  api.getSettings.mockResolvedValue({ available: true, weeklyEmail: 'off', rememberArea: null });
   trips.listTrips.mockReset();
   location.getCurrentLocation.mockReset();
   localStorage.clear();
@@ -279,8 +282,105 @@ describe('planning', () => {
   });
 
   it('links a planned place to its trip', async () => {
-    api.listSavedPlaces.mockResolvedValue([saved({ trips: [{ _id: 't1', title: 'Tokyo' }] })]);
+    api.listSavedPlaces.mockResolvedValue([saved({ trips: [{ _id: 't1', title: 'Tokyo', endDate: '2099-01-01T00:00:00Z' }] })]);
     await open();
     expect(screen.getByRole('link', { name: 'Tokyo' })).toHaveAttribute('href', '/trips/t1');
+  });
+});
+
+describe('after going', () => {
+  const click = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
+  const been = saved({ status: 'been' });
+
+  it('marks a place as been, keeps it in view, and pays for a photo that passes', async () => {
+    api.listSavedPlaces.mockResolvedValue([saved(), saved({ _id: 's2', name: 'Onibus' })]);
+    api.setBeen.mockResolvedValue(been);
+    image.uploadPhoto.mockResolvedValue('https://res.cloudinary.com/x.jpg');
+    api.addVisitPhoto.mockResolvedValue({ place: { ...been, photoUrl: 'https://res.cloudinary.com/x.jpg' }, xpEarned: 10 });
+    await open();
+    await click('Been to Fuglen');
+    expect(api.setBeen).toHaveBeenCalledWith('s1', true);
+    expect(await screen.findByText('Been there')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Add a photo, earn 10 XP/ })).toBeEnabled();
+    await userEvent.upload(screen.getByLabelText('Photo from Fuglen'), new File(['x'], 'x.jpg', { type: 'image/jpeg' }));
+    expect(api.addVisitPhoto).toHaveBeenCalledWith('s1', 'https://res.cloudinary.com/x.jpg');
+    expect(await screen.findByText('Nice one. +10 XP.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Add a photo/ })).toBeNull();
+
+    await click('Been');
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Fuglen']);
+    await click('Want to go');
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Onibus']);
+  });
+
+  it('shows why a photo was refused and lets them try another', async () => {
+    api.listSavedPlaces.mockResolvedValue([been]);
+    image.uploadPhoto.mockResolvedValue('u');
+    api.addVisitPhoto.mockRejectedValue(new ApiError(400, "That photo didn't pass: It is a screenshot."));
+    await open();
+    await click('Been');
+    await userEvent.upload(screen.getByLabelText('Photo from Fuglen'), new File(['x'], 'x.jpg', { type: 'image/jpeg' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('It is a screenshot.');
+    expect(screen.getByRole('button', { name: /Add a photo/ })).toBeEnabled();
+  });
+
+  it('asks about a finished trip, and sends only the places they got to', async () => {
+    const trips = [{ _id: 't1', title: 'Tokyo', endDate: '2020-01-02T00:00:00Z' }];
+    const [a, b] = [saved({ trips }), saved({ _id: 's2', name: 'Onibus', trips })];
+    api.listSavedPlaces.mockResolvedValue([a, b]);
+    api.reviewTrip.mockResolvedValue([{ ...a, status: 'been' }, { ...b, trips: [] }]);
+    await open();
+    await userEvent.click(within(screen.getByRole('region', { name: 'Tokyo: did you make it?' })).getByRole('checkbox', { name: /Onibus/ }));
+    await click('Save');
+    expect(api.reviewTrip).toHaveBeenCalledWith({ tripId: 't1', beenIds: ['s1'] });
+    expect(await screen.findByText(/Marked as been/)).toBeInTheDocument();
+    expect(screen.queryByText(/did you make it/)).toBeNull();
+  });
+});
+
+describe('weekly email', () => {
+  const click = (name: string) => userEvent.click(screen.getByRole('button', { name }));
+  const settings = (over: object) => ({ available: true, weeklyEmail: 'unasked', rememberArea: null, ...over });
+
+  it('asks for the email and the rough area separately, and sends only a rounded position', async () => {
+    api.listSavedPlaces.mockResolvedValue([saved()]);
+    api.getSettings.mockResolvedValue(settings({}));
+    api.updateSettings.mockResolvedValueOnce(settings({ weeklyEmail: 'unconfirmed' })).mockResolvedValueOnce(settings({ weeklyEmail: 'unconfirmed', rememberArea: true }));
+    location.getCurrentLocation.mockResolvedValue({ lat: 35.6612, lng: 139.6934 });
+    await open();
+    await click('Yes, email me');
+    expect(api.updateSettings).toHaveBeenLastCalledWith({ weeklyEmail: true });
+    expect(await screen.findByText(/Check your inbox/)).toBeInTheDocument();
+    expect(location.getCurrentLocation).not.toHaveBeenCalled();
+    await click('Use my rough area');
+    expect(api.updateSettings).toHaveBeenLastCalledWith({ rememberArea: true, area: { lat: 35.7, lng: 139.7 } });
+    expect(await screen.findByRole('checkbox', { name: /Remember my rough area/ })).toBeChecked();
+  });
+
+  it('"Near me" sends a position only with consent', async () => {
+    api.listSavedPlaces.mockResolvedValue([saved()]);
+    location.getCurrentLocation.mockResolvedValue({ lat: 35.6612, lng: 139.6934 });
+    api.updateSettings.mockResolvedValue(settings({}));
+    const first = await open();
+    await click('Near me');
+    expect(await screen.findByText(/ away/)).toBeInTheDocument();
+    expect(api.updateSettings).not.toHaveBeenCalled();
+    first.unmount();
+    api.getSettings.mockResolvedValue(settings({ weeklyEmail: 'on', rememberArea: true }));
+    await open();
+    await click('Near me');
+    await waitFor(() => expect(api.updateSettings).toHaveBeenCalledWith({ area: { lat: 35.7, lng: 139.7 } }));
+  });
+
+  it('is not offered before the server can send it, or with nothing saved', async () => {
+    api.getSettings.mockResolvedValue(settings({ available: false }));
+    api.listSavedPlaces.mockResolvedValue([saved()]);
+    const first = await open();
+    expect(screen.queryByText(/weekly/i)).toBeNull();
+    first.unmount();
+    api.getSettings.mockResolvedValue(settings({}));
+    api.listSavedPlaces.mockResolvedValue([]);
+    await open();
+    expect(screen.queryByText(/weekly/i)).toBeNull();
   });
 });

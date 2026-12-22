@@ -7,6 +7,11 @@ earlier are in `docs/archive/PROGRESS-through-2026-10.md`; read recent entries h
 
 ---
 
+## 2026-12-22
+
+### Saved places, phase 3: go and nudge
+Places can be marked as been, and a photo that passes an AI check pays 10 XP (three a day, once per place, enforced by unique indexes). When a trip ends, Saved asks which places you reached and puts the rest back among ideas. An optional weekly email shows unplanned saves, near a rough area if the user separately allowed one; unproven addresses must confirm by link, every email has one-click unsubscribe, and turning off either choice deletes the area. The privacy page covers all of it. Details: D-034 and `docs/SAVED_PLACES.md`. **Known gaps:** the email is off until `WEEKLY_EMAIL_ENABLED` and a Render cron job are set; no real email was sent and no real photo judged; the camera was not tried on a device; app-store privacy forms need the rough area added.
+
 ## 2026-12-21
 
 ### Saved places, phase 2: plans and outings

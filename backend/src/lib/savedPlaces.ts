@@ -60,17 +60,18 @@ export async function savePlace(
  */
 export async function savedPlaceViews(userId: Types.ObjectId, places: SavedPlaceDoc[]) {
   const trips = await Trip.find({ $or: [{ owner: userId }, { collaborators: userId }], 'items.savedPlaceId': { $in: places.map((p) => p._id) } })
-    .select('title items.savedPlaceId')
+    .select('title endDate items.savedPlaceId')
     .sort({ startDate: 1 })
     .lean();
-  const plans = new Map<string, { _id: Types.ObjectId; title: string }[]>();
-  for (const { _id, title, items } of trips) {
+  const plans = new Map<string, { _id: Types.ObjectId; title: string; endDate: Date }[]>();
+  for (const { _id, title, endDate, items } of trips) {
     for (const id of new Set(items.map((i) => i.savedPlaceId?.toString()))) {
-      if (id) plans.set(id, [...(plans.get(id) ?? []), { _id, title }]);
+      if (id) plans.set(id, [...(plans.get(id) ?? []), { _id, title, endDate }]);
     }
   }
   return places.map((place) => {
-    const { dedupeKey: _key, userId: _user, ...view } = place.toObject();
-    return { ...view, trips: plans.get(place._id.toString()) ?? [] };
+    const { dedupeKey: _key, userId: _user, missedTripIds = [], ...view } = place.toObject();
+    const trips = (plans.get(place._id.toString()) ?? []).filter((t) => !missedTripIds.some((id: Types.ObjectId) => id.equals(t._id)));
+    return { ...view, trips };
   });
 }

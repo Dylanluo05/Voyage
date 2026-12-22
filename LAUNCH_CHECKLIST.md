@@ -81,6 +81,13 @@ Tick items off as you go. Status notes below were last updated 2026-11-06; the m
 - [ ] Delete a throwaway account; its Stripe subscription is cancelled
 - [ ] Sentry shows no new errors from the above
 
+## 8c. Weekly email for Saved places (optional)
+
+- [ ] Follow "To switch the email on" in `docs/SAVED_PLACES.md` (env vars and a Render cron job)
+- [ ] Set `MAIL_POSTAL_ADDRESS`: US law (CAN-SPAM) expects a postal address in promotional email. A PO box works
+- [ ] Send yourself one: opt in, confirm, run the job, check it arrives and that Unsubscribe works
+- [ ] App-store privacy forms: declare coarse location (optional, for the weekly email) and photos
+
 ## 8b. Mobile apps (when you are ready to ship them)
 
 - [ ] Run the device checklist in `TESTING.md` §9 on a real iPhone and Android phone
